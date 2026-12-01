@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 15: Alefato Hebreo Interactivo Nativo",
+  "node_id": "N70",
+  "task_key": "N70-alefato-integration-20261201",
+  "task_desc": "Estilos nativos responsive en globals.css, reemplazo del iframe externo en StudyWorkspace.tsx eliminando la dependencia a alefato.auto.hostybee.com, pruebas locales, typecheck y build"
+}

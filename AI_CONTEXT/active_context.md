@@ -1,5 +1,12 @@
 # 🔄 CONTEXTO ACTIVO (v3.0 - Swarm Edition)
 
+## Sprint 15: Alefato Hebreo Interactivo Nativo — 2026-12-01
+
+- Replicado e integrado nativamente el Alefato Hebreo en `beit-avraham-web` eliminando el `<iframe>` y toda referencia externa a `alefato.auto.hostybee.com` (ejecutado en modo STRICT con `scripts/task_workflow.cjs`, nodos `N69` y `N70`).
+- **N69 (`beit-avraham-web/src/data/alefato.ts`, `beit-avraham-web/src/components/AlefatoSection.tsx`):** catálogo tipado con 22 consonantes (5 formas finales *Sofit* y Guematría) + 13 vocales *Niqqud* sobre `א`; componente integrado sin encabezado/footer duplicados con 4 pestañas (**Consonantes**, **Vocales**, **Flashcards 3D** y **Taller de Caligrafía** `<canvas>` con Pointer Events, primer trazo y escalado móvil corregidos, selector Normal/Final para letras Sofit y pronunciación `he-IL` vía `speechSynthesis`).
+- **N70 (`beit-avraham-web/src/app/globals.css`, `beit-avraham-web/src/components/StudyWorkspace.tsx`):** estilos nativos responsive sin Tailwind CDN conservando el Modo Inmersivo (Pantalla Completa) y reemplazo del `<iframe>` por `<AlefatoSection />`.
+- **Verificación local:** `tests/test_alefato_local.cjs` (verifica datos, componente sin CDN y 0 referencias a `hostybee.com` en `src/`), `test_landing_and_deployment.cjs`, `npm run typecheck`, `npm run build` y `git diff --check`. Sin escrituras a Supabase ni deploy.
+
 ## Sprint 14: Importador gratuito de transcripciones YouTube — 2026-12-01
 
 - Flujo 100 % gratuito para clases grabadas (teléfono/PC + Google Meet gratuito → YouTube No listado/Público → transcripción sincronizada en Beit Avraham), ejecutado en modo STRICT con `scripts/task_workflow.cjs` (`N66`, `N67`, `N68`).

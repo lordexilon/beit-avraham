@@ -5,6 +5,7 @@ import { useState, useRef, useEffect } from "react";
 import type { Shiur, ShiurPassage } from "../data/shiurim";
 import type { HalajicSourceItem } from "../data/sources";
 import ListenSection from "./ListenSection";
+import AlefatoSection from "./AlefatoSection";
 import ContentAdmin from "./ContentAdmin";
 import UserAdmin from "./UserAdmin";
 import LoginModal from "./LoginModal";
@@ -740,15 +741,6 @@ export default function StudyWorkspace({
                 >
                   <span aria-hidden="true">⛶</span> Modo Inmersivo (Pantalla Completa)
                 </button>
-                <a
-                  className="alefato-btn-external"
-                  href="https://www.alefato.auto.hostybee.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Abrir en pestaña nueva del navegador"
-                >
-                  <span aria-hidden="true">↗</span> Pestaña nueva
-                </a>
               </div>
             </div>
 
@@ -760,14 +752,6 @@ export default function StudyWorkspace({
                     <strong>Alefato Hebreo Interactivo · Beit Avraham</strong>
                   </div>
                   <div className="alefato-fullscreen-actions">
-                    <a
-                      className="alefato-btn-external small"
-                      href="https://www.alefato.auto.hostybee.com/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      ↗ Pestaña nueva
-                    </a>
                     <button
                       type="button"
                       className="alefato-btn-fullscreen primary small"
@@ -779,15 +763,7 @@ export default function StudyWorkspace({
                   </div>
                 </div>
               )}
-              <iframe
-                ref={iframeRef}
-                className="alefato-frame"
-                src="https://www.alefato.auto.hostybee.com/"
-                title="Alefato Hebreo Interactivo de Beit Avraham"
-                referrerPolicy="no-referrer"
-                allow="fullscreen; autoplay; clipboard-write; microphone"
-                loading="eager"
-              />
+              <AlefatoSection />
             </div>
             {!alefatoFullscreen && (
               <p className="panel-footnote">

@@ -265,9 +265,7 @@
 .alefato-section {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 124px);
-  min-height: 580px;
-  margin-bottom: 0;
+  margin-bottom: 24px;
 }
 
 .alefato-header-bar {
@@ -406,26 +404,15 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  background: #fff;
+  background: #fdfbf7;
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 4px 20px rgba(24, 54, 61, 0.06);
-  min-height: 480px;
-}
-
-.alefato-frame {
-  flex: 1;
-  width: 100%;
-  height: 100%;
-  border: none;
-  background: #fff;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
 }
 
 .alefato-section .panel-footnote {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   font-size: 11px;
   color: var(--muted);
   flex-shrink: 0;
@@ -451,8 +438,14 @@
 .alefato-section.is-fullscreen .alefato-frame-container {
   border-radius: 0;
   border: none;
-  height: calc(100dvh - 48px);
+  height: 100dvh;
   min-height: auto;
+}
+
+.alefato-section.is-fullscreen .alefato-app {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .alefato-fullscreen-bar {
@@ -481,10 +474,629 @@
   gap: 8px;
 }
 
+/* ============================================================
+   ALEFATO NATIVO INTEGRADO (CONSONANTES, VOCALES, FLASHCARDS, ESCRITURA)
+   ============================================================ */
+.alefato-app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: #fdfbf7;
+  color: #1c355e;
+}
+
+.alefato-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: #fff;
+  border-bottom: 1px solid #e4d6c0;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.alefato-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 18px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.alefato-tab:hover {
+  color: #1c355e;
+  background: #f8f5ef;
+}
+
+.alefato-tab.active {
+  color: #c96a4a;
+  border-bottom-color: #c96a4a;
+}
+
+.alefato-notice {
+  margin: 12px 20px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff8e6;
+  border: 1px solid #f0d799;
+  color: #7b5a24;
+  font-size: 13px;
+  text-align: center;
+}
+
+.alefato-body {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 20px 32px;
+}
+
+.alefato-fade-in {
+  animation: alefatoFadeIn 0.35s ease-out;
+}
+
+@keyframes alefatoFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.alefato-panel-title {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 700;
+  text-align: center;
+  color: #1c355e;
+}
+
+.alefato-panel-sub {
+  margin: 0 auto 24px;
+  max-width: 620px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #64748b;
+}
+
+/* Consonantes */
+.alefato-consonants-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.alefato-card {
+  position: relative;
+  background: #fff;
+  border: 1px solid #e4d6c0;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 2px 6px rgba(28, 53, 94, 0.04);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.alefato-card:hover {
+  box-shadow: 0 8px 18px rgba(28, 53, 94, 0.09);
+  transform: translateY(-1px);
+}
+
+.alefato-audio-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.alefato-audio-btn:hover {
+  color: #c96a4a;
+  background: #fceeed;
+}
+
+.alefato-glyphs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 24px;
+  min-height: 84px;
+  margin: 6px 0 14px;
+}
+
+.alefato-glyph-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.alefato-glyph {
+  font-family: var(--serif);
+  font-size: 52px;
+  line-height: 1;
+  color: #1c355e;
+}
+
+.alefato-glyph.is-final {
+  color: #c96a4a;
+}
+
+.alefato-glyph-caption {
+  margin-top: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.alefato-glyph-caption.is-final {
+  color: #c96a4a;
+}
+
+.alefato-card-info {
+  text-align: center;
+  border-top: 1px solid #f1ece2;
+  padding-top: 12px;
+}
+
+.alefato-card-info h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1c355e;
+}
+
+.alefato-pron {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #475569;
+}
+
+.alefato-pron-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.alefato-badges {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.alefato-badge-value,
+.alefato-badge-final {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.alefato-badge-value {
+  background: #f0eade;
+  color: #1c355e;
+  border: 1px solid rgba(208, 167, 95, 0.4);
+}
+
+.alefato-badge-final {
+  background: #fceeed;
+  color: #c96a4a;
+  border: 1px solid rgba(201, 106, 74, 0.35);
+}
+
+/* Vocales (Niqqud) */
+.alefato-vowels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 16px;
+}
+
+.alefato-vowel-card {
+  position: relative;
+  background: #fff;
+  border: 1px solid #e4d6c0;
+  border-radius: 12px;
+  padding: 16px 44px 16px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 2px 6px rgba(28, 53, 94, 0.04);
+  transition: box-shadow 0.2s ease;
+}
+
+.alefato-vowel-card:hover {
+  box-shadow: 0 8px 18px rgba(28, 53, 94, 0.09);
+}
+
+.alefato-vowel-box {
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  background: #fdfbf7;
+  border: 1px solid #e4d6c0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-size: 48px;
+  color: #1c355e;
+}
+
+.alefato-vowel-info h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1c355e;
+}
+
+.alefato-vowel-pron {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #c96a4a;
+}
+
+.alefato-vowel-desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Flashcards 3D */
+.alefato-flashcards {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.alefato-deck-switch {
+  display: inline-flex;
+  background: #efe9dc;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 4px;
+  margin: 8px 0 14px;
+}
+
+.alefato-deck-switch button {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #5b6676;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.alefato-deck-switch button.active {
+  background: #fff;
+  color: #1c355e;
+  box-shadow: 0 2px 6px rgba(28, 53, 94, 0.1);
+}
+
+.alefato-flip-stage {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto 24px;
+  perspective: 1000px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.alefato-flip-stage:focus-visible {
+  outline: 3px solid #c96a4a;
+  outline-offset: 4px;
+  border-radius: 24px;
+}
+
+.alefato-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.5s ease;
+}
+
+.alefato-flip-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.alefato-flip-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-shadow: 0 16px 32px rgba(28, 53, 94, 0.14);
+}
+
+.alefato-flip-front {
+  background: #fffaf1;
+  border: 4px solid #d0a75f;
+}
+
+.alefato-flip-back {
+  background: #1c355e;
+  border: 4px solid #1c355e;
+  color: #fff;
+  transform: rotateY(180deg);
+}
+
+.alefato-flash-audio {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(208, 167, 95, 0.4);
+  background: rgba(255, 255, 255, 0.75);
+  color: #1c355e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.alefato-flash-audio:hover {
+  background: #fff;
+  transform: scale(1.05);
+}
+
+.alefato-flash-glyph {
+  font-family: var(--serif);
+  font-size: 112px;
+  line-height: 1;
+  color: #1c355e;
+}
+
+.alefato-flash-final {
+  margin: 28px 0 0;
+  font-size: 15px;
+  color: #64748b;
+}
+
+.alefato-flash-final strong {
+  font-family: var(--serif);
+  font-size: 36px;
+  margin-left: 8px;
+  color: #c96a4a;
+}
+
+.alefato-flip-back h3 {
+  margin: 0 0 22px;
+  font-family: var(--serif);
+  font-size: 30px;
+  text-align: center;
+  color: #e4d6c0;
+}
+
+.alefato-flash-box {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.alefato-flash-label {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #d0a75f;
+}
+
+.alefato-flash-value {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.alefato-flash-gematria {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.alefato-flash-extra {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.alefato-flash-desc {
+  margin: 0;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.alefato-flash-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.alefato-nav-circle {
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  border: 1px solid #d9d0be;
+  background: #fff;
+  color: #1c355e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(28, 53, 94, 0.08);
+  transition: all 0.15s ease;
+}
+
+.alefato-nav-circle:hover {
+  background: #c96a4a;
+  border-color: #c96a4a;
+  color: #fff;
+}
+
+.alefato-flash-counter {
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e4d6c0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #475569;
+}
+
+/* Taller de Caligrafía */
+.alefato-practice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.alefato-practice-controls {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.alefato-practice-controls label {
+  align-self: flex-start;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #c96a4a;
+}
+
+.alefato-practice-controls select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 2px solid #d0a75f;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c355e;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.alefato-canvas-wrap {
+  position: relative;
+  width: min(340px, 100%);
+  aspect-ratio: 1 / 1;
+  border: 8px solid #fff;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 14px 32px rgba(28, 53, 94, 0.14);
+  overflow: hidden;
+}
+
+.alefato-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.alefato-eraser-btn {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #c96a4a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(28, 53, 94, 0.14);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.alefato-eraser-btn:hover {
+  background: #fdfbf7;
+  transform: scale(1.04);
+}
+
+.alefato-listen-btn {
+  margin-top: 20px;
+  min-height: 46px;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 999px;
+  background: #1c355e;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(28, 53, 94, 0.18);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.alefato-listen-btn:hover {
+  background: #2a4d8c;
+  transform: translateY(-1px);
+}
+
 @media (max-width: 850px) {
   .alefato-section {
-    height: calc(100dvh - 84px);
-    min-height: calc(100dvh - 84px);
+    margin-bottom: 16px;
   }
   .alefato-header-bar {
     margin-bottom: 8px;
@@ -504,13 +1116,25 @@
   }
   .alefato-btn-fullscreen,
   .alefato-btn-external {
-    min-height: 44px; /* Touch target >= 44px */
+    min-height: 44px;
     padding: 8px 12px;
     font-size: 11px;
   }
   .alefato-frame-container {
     border-radius: 8px;
-    min-height: auto;
+  }
+  .alefato-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .alefato-tab {
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 6px;
+    font-size: 11px;
+  }
+  .alefato-body {
+    padding: 16px 12px 24px;
   }
   .alefato-section.is-fullscreen .alefato-fullscreen-bar {
     padding: 0 10px;

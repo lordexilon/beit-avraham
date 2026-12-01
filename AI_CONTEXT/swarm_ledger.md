@@ -2,7 +2,7 @@
 > **Source of Truth:** PostgreSQL (SCA Matrix - FSCA)
 > **Project:** Beit Avraham
 > **Cycle:** 11111111-2222-3333-4444-555555555555
-> **Last Synced:** 2026-12-01T19:30:18.427Z
+> **Last Synced:** 2026-12-01T20:23:06.802Z
 
 ## Sprint/Tarea: Frontend - Base implementada
 
@@ -176,4 +176,11 @@
 | N66 | Motor determinista de parseo de transcripciones (SRT, VTT y texto con timestamps de YouTube/Meet), agrupacion en ShiurPassage[] y normalizacion de URLs de YouTube a embed con enablejsapi=1, con suite de pruebas unitarias | ✅ Hecho |
 | N67 | Endpoint POST /api/contenido/transcript protegido por token con parseo gratuito determinista y refinamiento editorial opcional con IA (titulos y terminos hebreos sin alterar timestamps), con pruebas locales | ✅ Hecho |
 | N68 | UI de importacion rapida en ContentAdmin.tsx (archivo .srt/.vtt/.txt o texto pegado, conversion automatica de URL YouTube, selector de duracion de bloque y vista previa editable antes de guardar), typecheck y build | ✅ Hecho |
+
+## Sprint/Tarea: Sprint 15: Alefato Hebreo Interactivo Nativo
+
+| Nodo | Tarea | Estado |
+|---|---|---|
+| N69 | Datos tipados del Alefato (src/data/alefato.ts: 22 consonantes con Sofit y Guematria + 13 vocales Niqqud) y componente nativo AlefatoSection.tsx con 4 pestanas (Consonantes, Vocales, Flashcards 3D y Taller de Caligrafia Canvas tactil + audio he-IL) | ✅ Hecho |
+| N70 | Estilos nativos responsive en globals.css, reemplazo del iframe externo en StudyWorkspace.tsx eliminando la dependencia a alefato.auto.hostybee.com, pruebas locales, typecheck y build | ✅ Hecho |
 

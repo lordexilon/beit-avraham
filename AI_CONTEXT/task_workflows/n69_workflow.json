@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 15: Alefato Hebreo Interactivo Nativo",
+  "node_id": "N69",
+  "task_key": "N69-alefato-core-20261201",
+  "task_desc": "Datos tipados del Alefato (src/data/alefato.ts: 22 consonantes con Sofit y Guematria + 13 vocales Niqqud) y componente nativo AlefatoSection.tsx con 4 pestanas (Consonantes, Vocales, Flashcards 3D y Taller de Caligrafia Canvas tactil + audio he-IL)"
+}
