@@ -1,0 +1,32 @@
+{
+  "project_name": "Beit Avraham",
+  "cycle_id": "11111111-2222-3333-4444-555555555555",
+  "sprint_name": "Sprint 13: Auditoria UX por roles y coherencia editorial",
+  "registration_mode": "retrospective",
+  "evidence_document": "AI_CONTEXT/registro_ux_roles_2026-12-01.md",
+  "original_capture": null,
+  "original_execution_time": null,
+  "token_savings": null,
+  "nodes": [
+    {
+      "node_id": "N62",
+      "status": "⏳ En revisión",
+      "task_desc": "Registro retrospectivo 2026-12-01: auditoria de arquitectura y UX de administrador, instructor y estudiante; inventario de datos, modelo propuesto y ruta de migracion en beit-avraham-web/AUDITORIA_UX_ROLES.md. Evidencia consolidada: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; no acredita cumplimiento completo del flujo SCA. Sin cambios de esquema ni despliegue. Pendiente revision humana."
+    },
+    {
+      "node_id": "N63",
+      "status": "⏳ En revisión",
+      "task_desc": "Registro retrospectivo 2026-12-01: portada usa x-content-token y confirma exito remoto antes de actualizar vista/copia local; UserAdmin consulta con token y descarta respuestas obsoletas. Archivos: ContentAdmin.tsx y UserAdmin.tsx. test_admin_content_local.cjs, typecheck y build aprobados. Transporte de pruebas simulado; sin verificacion de escritura real en Supabase. Evidencia: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; pendiente revision humana."
+    },
+    {
+      "node_id": "N64",
+      "status": "⏳ En revisión",
+      "task_desc": "Registro retrospectivo 2026-12-01: GET /api/contenido valida y filtra kind en PostgREST y respaldo; mantiene restriccion de usuarios sin token y respeta vacio filtrado. test_content_kind_local.cjs, regresion y typecheck aprobados; transporte simulado. Evidencia: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; sin cambios externos y pendiente revision humana."
+    },
+    {
+      "node_id": "N65",
+      "status": "⏳ En revisión",
+      "task_desc": "Registro retrospectivo 2026-12-01: Javruta JSON/SSE resuelve clase y fragmento desde store; reproductor sustituye lista sin mezclar seed; store podcast y RSS respetan vacio valido. test_content_coherence_local.cjs, dos regresiones, typecheck y build aprobados; build requirio permisos ampliados tras EPERM en .next. Navegador mostro 7 episodios y 0 audios; origen Matrix/fallback y PID/checkout servido no verificados. Fallback de clases permanece. Evidencia: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; pendiente revision humana."
+    }
+  ]
+}

@@ -1,5 +1,21 @@
 # 🔄 CONTEXTO ACTIVO (v3.0 - Swarm Edition)
 
+## Seguimiento UX por roles — 2026-12-01
+
+- Registro retrospectivo consolidado: `AI_CONTEXT/registro_ux_roles_2026-12-01.md`. Tras autorización expresa para registrarlos, N62–N65 se inscribieron mediante logger en Matrix, ciclo activo verificado, Sprint 13, inicialmente en estado ⏳ En revisión. El 2026-12-01 se completó la verificación técnica (5 suites locales incluyendo regresiones de logger y landing, `tsc --noEmit`, `next build --webpack` y sincronización en vivo con Matrix) y, con aprobación del usuario, N62–N65 se cerraron vía `scripts/log_sca.js` como ✅ Hecho conservando su carácter retrospectivo. Espejo regenerado automáticamente; 65 registros confirmados. Manifiesto original: `AI_CONTEXT/registro_sca_ux_2026-12-01.json`. No se fabricaron capturas ni métricas originales.
+
+- Aprobado en chat el bloque local de portada y lectura de usuarios; implementado en `ContentAdmin.tsx` y `UserAdmin.tsx`.
+- Portada: header `x-content-token`, error visible ante fallo remoto y actualización local/callback solo después de respuesta exitosa. Fallo de almacenamiento local se diferencia de fallo remoto.
+- Usuarios: lectura con token restaurado o ingresado, botón Cargar usuarios y descarte de respuestas anteriores tras cambiar token o desmontar el componente.
+- Verificación local: `node tests/test_admin_content_local.cjs`, `npm run typecheck`, `npm run build` y `git diff --check` pasaron. No se probó el flujo autenticado en navegador contra Supabase.
+- Sin escrituras externas, deploy ni cambios de autenticación/RLS. Ledger y métricas Matrix no actualizados en este bloque local; no hay medición de ahorro ni captura SCA atribuible.
+- Segundo bloque aprobado e implementado: GET de contenido valida `kind`, filtra en PostgREST y en todas las respuestas de respaldo, mantiene ocultos los usuarios sin token y respeta resultados vacíos en consultas filtradas. Sin filtro conserva el comportamiento anterior de seed para una base vacía.
+- Verificación del segundo bloque: `node tests/test_content_kind_local.cjs`, regresión `node tests/test_admin_content_local.cjs`, `npm run typecheck` y `git diff --check` pasaron. Transporte simulado: no se consultó Matrix ni se repitió el build del bloque anterior.
+- Tercer bloque aprobado e implementado: Javrutá JSON/SSE consulta `listShiurim` y usa título, tema y fragmento activo del catálogo resuelto por servidor; devuelve 404 si no encuentra la clase. El reproductor sustituye su lista con la respuesta de la API, sin mezclar episodios compilados, y limpia listas vacías. RSS y store de podcasts respetan una colección vacía válida.
+- Pruebas locales del tercer bloque: `test_content_coherence_local.cjs`, regresiones de `test_content_kind_local.cjs` y `test_admin_content_local.cjs`, TypeScript y revisión del diff aprobados. Build completo aprobado con permisos ampliados después de dos fallos EPERM al crear carpetas generadas en `.next`; no se modificó configuración para sortearlos. Los tests usan transporte simulado, sin proveedores IA ni escrituras remotas.
+- Límite conservado: `listShiurim` sigue usando seed ante catálogo remoto vacío/no válido o indisponible, igual que el folio; el 404 se refiere al catálogo resuelto, no certifica ausencia en Supabase. Metadatos de la única serie de podcast siguen compilados; no hay modelo de series múltiples implementado.
+- Pendientes: identidad real, revisión de permisos desplegados y comprobación en navegador con contenido remoto. El login demo y las políticas SQL permisivas detectados en la auditoría siguen pendientes; las afirmaciones históricas de completitud que siguen abajo no certifican esos flujos actuales.
+
 > **⚠️ DOCUMENTO DINÁMICO**: Actualizar al inicio y fin de cada sesión de desarrollo.
 
 **Última actualización:** 2026-10-29

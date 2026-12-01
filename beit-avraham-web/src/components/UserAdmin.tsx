@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { UserProfile } from "../lib/content/store";
 
 interface ContentItem<T = UserProfile> {
@@ -32,29 +32,43 @@ export default function UserAdmin() {
   const [roleFilter, setRoleFilter] = useState<string>("todos");
   const [message, setMessage] = useState<{ tone: "ok" | "error" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const readVersion = useRef(0);
 
   useEffect(() => {
     const stored = sessionStorage.getItem("content-token");
     if (stored) setToken(stored);
+    void reload(stored ?? "");
+    return () => { readVersion.current += 1; };
   }, []);
 
-  useEffect(() => {
-    void reload();
-  }, []);
-
-  async function reload() {
+  async function reload(readToken = token) {
+    const version = ++readVersion.current;
+    if (!readToken) {
+      setUsers([]);
+      setMessage({ tone: "info", text: "Ingresa el token y pulsa Cargar usuarios para consultar los perfiles." });
+      return;
+    }
     try {
-      const response = await fetch("/api/contenido", { cache: "no-store" });
+      const response = await fetch("/api/contenido", {
+        cache: "no-store",
+        headers: { "x-content-token": readToken }
+      });
       const data = await response.json();
+      if (version !== readVersion.current) return;
       if (!response.ok) throw new Error(data?.error ?? "No se pudieron cargar los usuarios.");
       const items: ContentItem<UserProfile>[] = Array.isArray(data.items) ? data.items : [];
       setUsers(items.filter(i => i.kind === "usuario"));
     } catch (error) {
+      if (version !== readVersion.current) return;
+      setUsers([]);
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Error al consultar usuarios." });
     }
   }
 
   function rememberToken(value: string) {
+    readVersion.current += 1;
+    setUsers([]);
+    setSelected(null);
     setToken(value);
     sessionStorage.setItem("content-token", value);
   }
@@ -157,6 +171,9 @@ export default function UserAdmin() {
             onChange={e => rememberToken(e.target.value)}
             style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--line)" }}
           />
+          <button type="button" className="admin-btn" disabled={busy || !token} onClick={() => { setMessage(null); void reload(); }}>
+            Cargar usuarios
+          </button>
         </div>
       </header>
 

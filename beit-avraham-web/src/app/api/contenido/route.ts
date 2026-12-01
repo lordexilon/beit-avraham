@@ -13,9 +13,11 @@ import { DEFAULT_LANDING_SETTINGS } from "../../../components/LandingPage";
  * es una barrera para que el endpoint no quede abierto. Antes de publicar hay
  * que reemplazarlo por sesión de usuario y permisos por rol.
  *
- * Si Matrix no está configurado, la tabla aún no existe o devuelve error/vacío,
+ * Si Matrix no está configurado, la tabla aún no existe o devuelve error,
  * se retorna de inmediato el catálogo compilado en src/data/*.ts para que la
  * interfaz administrativa nunca quede rota ni en 0.
+ * Una consulta sin filtro también ofrece el seed cuando la base está vacía;
+ * con kind explícito se respeta una colección vacía como resultado válido.
  */
 
 function getFallbackContentItems(): ContentItem[] {
@@ -72,11 +74,19 @@ function text(value: unknown): value is string {
 }
 
 export async function GET(request: Request) {
+  const kind = new URL(request.url).searchParams.get("kind");
+  if (kind !== null && !["shiur", "fuente", "podcast", "usuario", "landing"].includes(kind)) {
+    return Response.json({ error: "kind debe ser shiur, fuente, podcast, usuario o landing." }, { status: 400 });
+  }
   const auth = authorize(request);
+  // Aplicar la misma selección al resultado remoto y a todas las rutas de respaldo.
+  const selectItems = (items: ContentItem[]) => items.filter(item =>
+    (kind === null || item.kind === kind) && (auth.ok || item.kind !== "usuario")
+  );
   const target = endpoint();
   if (!target) {
     const rawItems = getFallbackContentItems();
-    const items = auth.ok ? rawItems : rawItems.filter(i => i.kind !== "usuario");
+    const items = selectItems(rawItems);
     return Response.json({
       items,
       fallback: true,
@@ -89,6 +99,7 @@ export async function GET(request: Request) {
     project_name: `eq.${CONTENT_PROJECT}`,
     order: "kind.asc,slug.asc"
   });
+  if (kind !== null) query.set("kind", `eq.${kind}`);
 
   try {
     let response = await fetch(`${target.url}/rest/v1/content_items?${query.toString()}`, {
@@ -106,16 +117,16 @@ export async function GET(request: Request) {
     const data = await response.json();
     if (!response.ok) {
       const rawItems = getFallbackContentItems();
-      const items = auth.ok ? rawItems : rawItems.filter(i => i.kind !== "usuario");
+      const items = selectItems(rawItems);
       return Response.json({
         items,
         fallback: true,
         notice: "Tabla de contenido no encontrada en Supabase; usando catálogo compilado base."
       });
     }
-    if (Array.isArray(data) && data.length === 0) {
+    if (Array.isArray(data) && data.length === 0 && kind === null) {
       const rawItems = getFallbackContentItems();
-      const items = auth.ok ? rawItems : rawItems.filter(i => i.kind !== "usuario");
+      const items = selectItems(rawItems);
       return Response.json({
         items,
         fallback: true,
@@ -123,13 +134,12 @@ export async function GET(request: Request) {
         notice: "Base de datos vacía; mostrando catálogo compilado base listo para sembrar."
       });
     }
-    const safeData = auth.ok
-      ? data
-      : (Array.isArray(data) ? data.filter((i: { kind?: string }) => i.kind !== "usuario") : data);
+    if (!Array.isArray(data)) throw new Error("Respuesta de contenido inválida.");
+    const safeData = selectItems(data);
     return Response.json({ items: safeData });
   } catch {
     const rawItems = getFallbackContentItems();
-    const items = auth.ok ? rawItems : rawItems.filter(i => i.kind !== "usuario");
+    const items = selectItems(rawItems);
     return Response.json({
       items,
       fallback: true,

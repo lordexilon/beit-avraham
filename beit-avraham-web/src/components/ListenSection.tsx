@@ -21,10 +21,8 @@ interface ListenSectionProps {
 export default function ListenSection({ onOpenInFolio, initialEpisodeId }: ListenSectionProps) {
   const series: PodcastSeries = PODCAST_SERIES[0];
 
-  const [episodesList, setEpisodesList] = useState<PodcastEpisode[]>(series.episodes);
-  const [abierto, setAbierto] = useState<PodcastEpisode | null>(
-    () => series.episodes.find(episodio => episodio.id === initialEpisodeId) ?? null
-  );
+  const [episodesList, setEpisodesList] = useState<PodcastEpisode[]>([]);
+  const [abierto, setAbierto] = useState<PodcastEpisode | null>(null);
   const [reproduciendo, setReproduciendo] = useState(false);
   const [posicion, setPosicion] = useState(0);
   const [duracion, setDuracion] = useState(0);
@@ -32,61 +30,50 @@ export default function ListenSection({ onOpenInFolio, initialEpisodeId }: Liste
   const [copiado, setCopiado] = useState(false);
   const [origen, setOrigen] = useState("");
   const [generatingAi, setGeneratingAi] = useState(false);
-  const [selectedShiurForAi, setSelectedShiurForAi] = useState("shabat-01");
-  const [availableShiurim, setAvailableShiurim] = useState<Array<{ id: string; title: string; topic: string }>>([
-    { id: "shabat-01", title: "¿De dónde proviene el mandamiento de cumplir con el Shabat?", topic: "Halajá" },
-    { id: "kashrut-01", title: "Leyes fundamentales de Kashrut y separación de carne y leche", topic: "Halajá" },
-    { id: "tefila-01", title: "Estructura y Kavaná en la Amidá diaria", topic: "Tefilá" },
-    { id: "bereshit-01", title: "Bereshit: La Creación del Universo y el Alma", topic: "Torá" },
-    { id: "pirkei-avot-01", title: "Tratado de Principios: Ética de los Sabios", topic: "Ética" },
-    { id: "sefirot-01", title: "Las 10 Sefirot y el Árbol de la Vida", topic: "Cábala" }
-  ]);
+  const [selectedShiurForAi, setSelectedShiurForAi] = useState("");
+  const [availableShiurim, setAvailableShiurim] = useState<Array<{ id: string; title: string; topic: string }>>([]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
+    let active = true;
     setOrigen(window.location.origin);
     // Carga episodios dinámicos de Supabase Matrix
     fetch("/api/contenido?kind=podcast")
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error("No se pudieron cargar los episodios."); return r.json(); })
       .then(d => {
-        if (d && Array.isArray(d.items) && d.items.length > 0) {
-          const map = new Map<string, PodcastEpisode>();
-          series.episodes.forEach(ep => map.set(ep.id, ep));
-          d.items.forEach((it: { slug: string; payload: PodcastEpisode }) => {
-            if (it.payload && it.payload.id) {
-              map.set(it.payload.id, it.payload);
-            }
-          });
-          const merged = Array.from(map.values());
-          setEpisodesList(merged);
-          if (initialEpisodeId) {
-            const found = merged.find(ep => ep.id === initialEpisodeId);
-            if (found) setAbierto(found);
-          }
+        if (active && d && Array.isArray(d.items)) {
+          const episodes: PodcastEpisode[] = d.items
+            .filter((it: { kind?: string; payload?: PodcastEpisode }) => it.kind === "podcast" && it.payload && Array.isArray(it.payload.chapters))
+            .map((it: { payload: PodcastEpisode }) => it.payload);
+          setEpisodesList(episodes);
+          setAbierto(previous => episodes.find(ep => ep.id === (initialEpisodeId ?? previous?.id)) ?? null);
         }
       })
       .catch(() => {});
 
     // Carga lista de shiurim disponibles para generar resumen
     fetch("/api/contenido?kind=shiur")
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error("No se pudieron cargar las clases."); return r.json(); })
       .then(d => {
-        if (d && Array.isArray(d.items) && d.items.length > 0) {
-          const shiurs = d.items.map((it: { slug: string; payload: { id: string; title: string; topic: string } }) => ({
+        if (active && d && Array.isArray(d.items)) {
+          const shiurs = d.items.filter((it: { kind?: string; payload?: { id: string } }) => it.kind === "shiur" && it.payload?.id).map((it: { slug: string; payload: { id: string; title: string; topic: string } }) => ({
             id: it.slug || it.payload.id,
             title: it.payload?.title || it.slug,
             topic: it.payload?.topic || "General"
           }));
           setAvailableShiurim(shiurs);
+          setSelectedShiurForAi(previous => shiurs.some((shiur: { id: string }) => shiur.id === previous) ? previous : shiurs[0]?.id ?? "");
         }
       })
       .catch(() => {});
+    return () => { active = false; };
   }, [initialEpisodeId]);
 
   const publicables = episodesList.filter(ep => ep.feedReady).length;
 
   async function handleGenerateAiSummary() {
+    if (!selectedShiurForAi) return;
     setGeneratingAi(true);
     try {
       const res = await fetch("/api/podcast/generate-summary", {
@@ -418,7 +405,7 @@ export default function ListenSection({ onOpenInFolio, initialEpisodeId }: Liste
               <select
                 value={selectedShiurForAi}
                 onChange={e => setSelectedShiurForAi(e.target.value)}
-                disabled={generatingAi}
+                disabled={generatingAi || !selectedShiurForAi}
                 style={{
                   flex: "1 1 240px",
                   padding: "0.55rem 0.75rem",
@@ -437,7 +424,7 @@ export default function ListenSection({ onOpenInFolio, initialEpisodeId }: Liste
               <button
                 className="primary-button"
                 onClick={handleGenerateAiSummary}
-                disabled={generatingAi}
+                disabled={generatingAi || !selectedShiurForAi}
                 style={{
                   padding: "0.55rem 1.1rem",
                   fontSize: "0.85rem",

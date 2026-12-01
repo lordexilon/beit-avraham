@@ -165,6 +165,8 @@ function isPodcastEpisode(value: unknown): value is PodcastEpisode {
 /** Episodios de podcast desde Matrix. Cae a la serie compilada si Matrix no responde. */
 export async function listPodcastEpisodes(): Promise<PodcastEpisode[]> {
   const items = await listContentItems("podcast");
+  // Una respuesta vacía válida no debe resucitar episodios eliminados.
+  if (items !== null && items.length === 0) return [];
   const episodes = (items ?? []).map(item => item.payload).filter(isPodcastEpisode);
   return episodes.length > 0 ? episodes : (PODCAST_SERIES[0]?.episodes ?? []);
 }

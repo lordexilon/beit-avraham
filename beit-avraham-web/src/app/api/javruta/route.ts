@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { matchHalajicSources, MatchedSource } from "../../../lib/halajicRetrieval";
-import { SHIURIM_CATALOG } from "../../../data/shiurim";
+import { listShiurim } from "../../../lib/content/store";
 import { getTemporalContextWindow } from "../../../lib/temporalContext";
 import { evaluateGroundingGuardrails, extractStructuredCitations } from "../../../lib/javrutaGrounding";
 import { pruneSessionMemory, ConversationTurn } from "../../../lib/sessionMemory";
@@ -27,7 +27,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "La pregunta no puede estar vacía." }, { status: 400 });
     }
 
-    const { shiurTitle, topic, passageTime, passageTitle, passageText, question, shiurId, currentSeconds } = body;
+    let { shiurTitle, topic, passageTime, passageTitle, passageText } = body;
+    const { question, shiurId, currentSeconds } = body;
 
     // Resolución de Ventana Temporal (N38: Detección de minuto y fragmentos vecinos)
     let temporalContextSnippet = `[Minuto ${passageTime}]: "${passageTitle}" - "${passageText}"`;
@@ -35,10 +36,16 @@ export async function POST(req: Request) {
     let passagesCount = 1;
 
     if (shiurId) {
-      const matchedShiur = SHIURIM_CATALOG.find(s => s.id === shiurId);
+      const matchedShiur = (await listShiurim()).find(s => s.id === shiurId);
+      if (!matchedShiur) return NextResponse.json({ error: "La clase solicitada ya no está disponible." }, { status: 404 });
+      shiurTitle = matchedShiur.title;
+      topic = matchedShiur.topic;
       if (matchedShiur && matchedShiur.passages.length > 0) {
         const sec = currentSeconds ?? 0;
         const window = getTemporalContextWindow(matchedShiur.passages, sec, 1);
+        passageTime = window.activePassage.time;
+        passageTitle = window.activePassage.title;
+        passageText = window.activePassage.text;
         temporalContextSnippet = window.formattedText;
         estimatedTokens = window.estimatedTokens;
         passagesCount = window.allWindowPassages.length;

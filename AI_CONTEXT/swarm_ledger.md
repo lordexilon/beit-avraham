@@ -2,7 +2,7 @@
 > **Source of Truth:** PostgreSQL (SCA Matrix - FSCA)
 > **Project:** Beit Avraham
 > **Cycle:** 11111111-2222-3333-4444-555555555555
-> **Last Synced:** 2026-10-29T18:40:53.795Z
+> **Last Synced:** 2026-12-01T17:53:52.507Z
 
 ## Sprint/Tarea: Frontend - Base implementada
 
@@ -159,4 +159,13 @@
 | N59 | Folio de estudio móvil: selector de clase sin desborde, tarjeta de video 16:9 sin recorte, estado de sincronización legible, pasajes y tabs táctiles | ⏳ Pendiente |
 | N60 | Javrutá chat móvil: input fijo con safe-area, chips de sugerencias deslizables, burbujas a ancho completo, teclado virtual sin tapar el input | ⏳ Pendiente |
 | N61 | QA responsive: auditoría automatizada (overflow, targets <44px) en 360/390/768px, build de producción y push a GitHub/Vercel | ⏳ Pendiente |
+
+## Sprint/Tarea: Sprint 13: Auditoria UX por roles y coherencia editorial
+
+| Nodo | Tarea | Estado |
+|---|---|---|
+| N62 | Registro retrospectivo 2026-12-01: auditoria de arquitectura y UX de administrador, instructor y estudiante; inventario de datos, modelo propuesto y ruta de migracion en beit-avraham-web/AUDITORIA_UX_ROLES.md. Evidencia consolidada: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; no acredita cumplimiento completo del flujo SCA. Sin cambios de esquema ni despliegue. Revisado y aprobado el 2026-12-01. | ✅ Hecho |
+| N63 | Registro retrospectivo 2026-12-01: portada usa x-content-token y confirma exito remoto antes de actualizar vista/copia local; UserAdmin consulta con token y descarta respuestas obsoletas. Archivos: ContentAdmin.tsx y UserAdmin.tsx. test_admin_content_local.cjs, typecheck y build aprobados. Transporte de pruebas simulado; sin verificacion de escritura real en Supabase. Evidencia: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; revisado y aprobado el 2026-12-01. | ✅ Hecho |
+| N64 | Registro retrospectivo 2026-12-01: GET /api/contenido valida y filtra kind en PostgREST y respaldo; mantiene restriccion de usuarios sin token y respeta vacio filtrado. test_content_kind_local.cjs, regresion y typecheck aprobados; transporte simulado. Evidencia: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; sin cambios externos; revisado y aprobado el 2026-12-01. | ✅ Hecho |
+| N65 | Registro retrospectivo 2026-12-01: Javruta JSON/SSE resuelve clase y fragmento desde store; reproductor sustituye lista sin mezclar seed; store podcast y RSS respetan vacio valido. test_content_coherence_local.cjs, regresiones, typecheck y build aprobados. Navegador mostro 7 episodios y 0 audios; origen Matrix/fallback no verificado. Fallback de clases permanece. Evidencia: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; revisado y aprobado el 2026-12-01. | ✅ Hecho |
 

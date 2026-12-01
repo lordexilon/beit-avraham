@@ -1,5 +1,5 @@
 import { matchHalajicSources, MatchedSource } from "../../../../lib/halajicRetrieval";
-import { SHIURIM_CATALOG } from "../../../../data/shiurim";
+import { listShiurim } from "../../../../lib/content/store";
 import { getTemporalContextWindow } from "../../../../lib/temporalContext";
 import { evaluateGroundingGuardrails, extractStructuredCitations } from "../../../../lib/javrutaGrounding";
 import { pruneSessionMemory, ConversationTurn } from "../../../../lib/sessionMemory";
@@ -31,10 +31,8 @@ export async function POST(req: Request) {
       });
     }
 
-    const { shiurTitle, topic, passageTime, passageTitle, passageText, question, shiurId, currentSeconds } = body;
-
-    // 1. Evaluación de Guardrails de Grounding (Salvaguarda Halájica)
-    const guardrailCheck = evaluateGroundingGuardrails(question, topic);
+    let { shiurTitle, topic, passageTime, passageTitle, passageText } = body;
+    const { question, shiurId, currentSeconds } = body;
 
     // 2. Resolución de Ventana Temporal (N38)
     let temporalContextSnippet = `[Minuto ${passageTime}]: "${passageTitle}" - "${passageText}"`;
@@ -42,15 +40,24 @@ export async function POST(req: Request) {
     let passagesCount = 1;
 
     if (shiurId) {
-      const matchedShiur = SHIURIM_CATALOG.find(s => s.id === shiurId);
+      const matchedShiur = (await listShiurim()).find(s => s.id === shiurId);
+      if (!matchedShiur) return Response.json({ error: "La clase solicitada ya no está disponible." }, { status: 404 });
+      shiurTitle = matchedShiur.title;
+      topic = matchedShiur.topic;
       if (matchedShiur && matchedShiur.passages.length > 0) {
         const sec = currentSeconds ?? 0;
         const window = getTemporalContextWindow(matchedShiur.passages, sec, 1);
+        passageTime = window.activePassage.time;
+        passageTitle = window.activePassage.title;
+        passageText = window.activePassage.text;
         temporalContextSnippet = window.formattedText;
         estimatedTokens = window.estimatedTokens;
         passagesCount = window.allWindowPassages.length;
       }
     }
+
+    // Evaluar sobre el tema actual de Matrix, igual que el endpoint sin streaming.
+    const guardrailCheck = evaluateGroundingGuardrails(question, topic);
 
     // 3. Resolución de Memoria de Sesión y Presupuesto de Tokens (N40: Unit Economics)
     const prunedMemory = pruneSessionMemory(body.history || [], body.tokenBudget);

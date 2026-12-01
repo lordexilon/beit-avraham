@@ -169,10 +169,10 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
   }, []);
 
   async function saveLandingSettings() {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("beit_avraham_landing_settings", JSON.stringify(landingSettings));
+    if (!token) {
+      setMessage({ tone: "error", text: "Ingresa el token de administración para guardar la portada." });
+      return;
     }
-    onSaveLandingSettings?.(landingSettings);
 
     try {
       setBusy(true);
@@ -180,23 +180,28 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          "x-content-token": token
         },
         body: JSON.stringify({
           kind: "landing",
           payload: { id: "settings", ...landingSettings }
         })
       });
-      if (res.ok) {
-        setMessage({ tone: "ok", text: "Configuración guardada en la base de datos y portada actualizada." });
-      } else {
-        setMessage({ tone: "ok", text: "Configuración guardada localmente para la portada." });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error ?? "No se pudo guardar la portada en la base de datos.");
+      // Actualizar la portada únicamente después de confirmar la escritura remota.
+      onSaveLandingSettings?.(landingSettings);
+      try {
+        localStorage.setItem("beit_avraham_landing_settings", JSON.stringify(landingSettings));
+      } catch {
+        setMessage({ tone: "info", text: "Portada guardada en la base de datos. No se pudo actualizar la copia local del navegador." });
+        return;
       }
-    } catch {
-      setMessage({ tone: "ok", text: "Configuración guardada localmente para la portada." });
+      setMessage({ tone: "ok", text: "Configuración guardada en la base de datos y portada actualizada." });
+    } catch (error) {
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "No se pudo guardar la portada. Intenta nuevamente." });
     } finally {
       setBusy(false);
-      setTimeout(() => setMessage(null), 3500);
     }
   }
 

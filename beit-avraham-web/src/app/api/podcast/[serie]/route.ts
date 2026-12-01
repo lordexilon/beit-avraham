@@ -40,8 +40,7 @@ export async function GET(
 
   const site = (process.env.PODCAST_SITE_URL ?? new URL(request.url).origin).replace(/\/$/, "");
   const dynamicEpisodes = await listPodcastEpisodes();
-  const episodios = (dynamicEpisodes && dynamicEpisodes.length > 0 ? dynamicEpisodes : series.episodes)
-    .filter(ep => ep.feedReady);
+  const episodios = dynamicEpisodes.filter(ep => ep.feedReady);
   const selfUrl = `${site}/api/podcast/${series.id}`;
   const imagen = series.imageUrl ? absoluteUrl(site, series.imageUrl) : null;
 
