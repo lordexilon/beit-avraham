@@ -2,7 +2,7 @@
 > **Source of Truth:** PostgreSQL (SCA Matrix - FSCA)
 > **Project:** Beit Avraham
 > **Cycle:** 11111111-2222-3333-4444-555555555555
-> **Last Synced:** 2026-10-29T18:40:52.638Z
+> **Last Synced:** 2026-12-01T19:30:14.848Z
 
 > N/D = dato desconocido. Cero representa un valor registrado. Estimated Time Saved es una estimación declarada. El histórico legado no se valida al sincronizar.
 

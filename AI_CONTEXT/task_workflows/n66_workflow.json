@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 14: Importador gratuito de transcripciones YouTube",
+  "node_id": "N66",
+  "task_key": "N66-transcript-parser-20261201",
+  "task_desc": "Motor determinista de parseo de transcripciones (SRT, VTT y texto con timestamps de YouTube/Meet), agrupacion en ShiurPassage[] y normalizacion de URLs de YouTube a embed con enablejsapi=1, con suite de pruebas unitarias"
+}

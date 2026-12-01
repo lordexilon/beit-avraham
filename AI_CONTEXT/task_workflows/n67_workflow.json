@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 14: Importador gratuito de transcripciones YouTube",
+  "node_id": "N67",
+  "task_key": "N67-transcript-api-20261201",
+  "task_desc": "Endpoint POST /api/contenido/transcript protegido por token con parseo gratuito determinista y refinamiento editorial opcional con IA (titulos y terminos hebreos sin alterar timestamps), con pruebas locales"
+}

@@ -154,6 +154,16 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
   const [message, setMessage] = useState<{ tone: "ok" | "error" | "info"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Estado del importador gratuito de transcripciones (YouTube / SRT / VTT / texto)
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [transcriptRaw, setTranscriptRaw] = useState("");
+  const [transcriptFileName, setTranscriptFileName] = useState("");
+  const [transcriptBlockSeconds, setTranscriptBlockSeconds] = useState(180);
+  const [transcriptEnhanceAI, setTranscriptEnhanceAI] = useState(false);
+  const [transcriptAppend, setTranscriptAppend] = useState(false);
+  const [transcriptWarnings, setTranscriptWarnings] = useState<string[]>([]);
+  const [importingTranscript, setImportingTranscript] = useState(false);
+
   useEffect(() => {
     const stored = sessionStorage.getItem("content-token");
     if (stored) setToken(stored);
@@ -448,6 +458,111 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Error al sembrar." });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleTranscriptFile(file: File | null) {
+    if (!file) return;
+    try {
+      const content = await file.text();
+      setTranscriptRaw(content);
+      setTranscriptFileName(file.name);
+      setTranscriptWarnings([]);
+    } catch {
+      setMessage({ tone: "error", text: "No se pudo leer el archivo de transcripción seleccionado." });
+    }
+  }
+
+  async function importTranscript(options?: { urlOnly?: boolean }) {
+    const urlOnly = options?.urlOnly === true;
+    if (!token) {
+      setMessage({ tone: "error", text: "Ingresa el token de administración para procesar la transcripción." });
+      return;
+    }
+    const raw = urlOnly ? "" : transcriptRaw;
+    const videoUrl = (shiur.videoUrl ?? "").trim();
+    if (!raw.trim() && !videoUrl) {
+      setMessage({ tone: "error", text: "Pega una transcripción (.srt, .vtt o texto con tiempos) o una URL de YouTube." });
+      return;
+    }
+
+    setImportingTranscript(true);
+    setTranscriptWarnings([]);
+    setMessage({ tone: "info", text: urlOnly ? "Normalizando enlace de YouTube…" : "Procesando transcripción y estructurando fragmentos…" });
+    try {
+      const response = await fetch("/api/contenido/transcript", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-content-token": token
+        },
+        body: JSON.stringify({
+          rawTranscript: raw,
+          youtubeUrl: videoUrl || undefined,
+          targetBlockSeconds: transcriptBlockSeconds,
+          enhanceWithAI: !urlOnly && transcriptEnhanceAI,
+          topic: shiur.topic || undefined,
+          defaultTags: shiur.tags
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error ?? "No se pudo procesar la transcripción.");
+
+      const warnings: string[] = Array.isArray(data.warnings) ? data.warnings : [];
+      setTranscriptWarnings(warnings);
+
+      const importedPassages: EditablePassage[] = Array.isArray(data.passages)
+        ? data.passages.map((p: { seconds: number; time: string; title: string; text: string }) => ({
+            seconds: p.seconds,
+            time: p.time,
+            title: p.title,
+            text: p.text
+          }))
+        : [];
+
+      setShiur(previous => {
+        const nextVideoUrl = data.youtube?.embedUrl ?? previous.videoUrl;
+        const nextSourceType = data.youtube?.embedUrl ? "embed" : previous.sourceType;
+        const hasRealExistingPassages = previous.passages.some(p => p.title.trim() || p.text.trim());
+        const nextPassages = importedPassages.length > 0
+          ? (transcriptAppend && hasRealExistingPassages ? [...previous.passages, ...importedPassages] : importedPassages)
+          : previous.passages;
+        const nextDuration = importedPassages.length > 0 && data.durationLabel && (!previous.duration.trim() || previous.duration === "45 min")
+          ? data.durationLabel
+          : previous.duration;
+        return {
+          ...previous,
+          videoUrl: nextVideoUrl,
+          sourceType: nextSourceType,
+          duration: nextDuration,
+          passages: nextPassages
+        };
+      });
+
+      if (urlOnly) {
+        if (data.youtube?.embedUrl) {
+          setMessage({ tone: "ok", text: `URL de YouTube convertida a formato sincronizado (${data.youtube.videoId}).` });
+        } else {
+          setMessage({ tone: "info", text: warnings[0] ?? "La URL no corresponde a YouTube; se mantuvo sin cambios." });
+        }
+        return;
+      }
+
+      if (importedPassages.length === 0) {
+        setMessage({ tone: "info", text: warnings[0] ?? "No se pudieron extraer fragmentos de la transcripción." });
+        return;
+      }
+
+      const modeLabel = data.aiEnhanced ? "con pulido IA" : "modo gratuito determinista";
+      const formatLabel = data.format ? ` (${String(data.format).toUpperCase()})` : "";
+      setMessage({
+        tone: "ok",
+        text: `Importados ${importedPassages.length} fragmentos${formatLabel} en ${modeLabel}. Revisalos y pulsa Guardar cambios.`
+      });
+    } catch (error) {
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "Error al procesar la transcripción." });
+    } finally {
+      setImportingTranscript(false);
     }
   }
 
@@ -817,7 +932,22 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
               </div>
               {shiur.sourceType !== "text-only" && (
                 <div className="admin-field"><label>URL del video</label>
-                  <input value={shiur.videoUrl ?? ""} onChange={e => setShiur({ ...shiur, videoUrl: e.target.value })} />
+                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                    <input
+                      style={{ flex: 1 }}
+                      value={shiur.videoUrl ?? ""}
+                      onChange={e => setShiur({ ...shiur, videoUrl: e.target.value })}
+                      placeholder="https://youtu.be/... o https://www.youtube.com/watch?v=..."
+                    />
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      disabled={busy || importingTranscript || !(shiur.videoUrl ?? "").trim()}
+                      onClick={() => void importTranscript({ urlOnly: true })}
+                    >
+                      Normalizar YouTube
+                    </button>
+                  </div>
                 </div>
               )}
               <div className="admin-field"><label>Etiquetas (separadas por coma)</label>
@@ -830,16 +960,139 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
               <div className="admin-passages">
                 <div className="admin-passages-head">
                   <h2>Fragmentos de la clase ({shiur.passages.length})</h2>
-                  <button
-                    className="admin-btn"
-                    onClick={() => setShiur({
-                      ...shiur,
-                      passages: [...shiur.passages, { seconds: 0, time: "00:00", title: "", text: "" }]
-                    })}
-                  >
-                    + Agregar fragmento
-                  </button>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      onClick={() => setTranscriptOpen(open => !open)}
+                    >
+                      {transcriptOpen ? "Ocultar importador" : "📥 Importar transcripción YouTube"}
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn"
+                      onClick={() => setShiur({
+                        ...shiur,
+                        passages: [...shiur.passages, { seconds: 0, time: "00:00", title: "", text: "" }]
+                      })}
+                    >
+                      + Agregar fragmento
+                    </button>
+                  </div>
                 </div>
+
+                {transcriptOpen && (
+                  <div style={{
+                    background: "#fdfbf7",
+                    border: "1px solid var(--line)",
+                    borderRadius: "8px",
+                    padding: "14px",
+                    marginBottom: "14px"
+                  }}>
+                    <p style={{ margin: "0 0 8px", fontSize: "12px", color: "var(--ink)" }}>
+                      <strong>Importador gratuito (YouTube / Meet):</strong> sube un archivo <code>.srt</code> / <code>.vtt</code> (YouTube Studio → Subtítulos) o pega el texto de <em>«Mostrar transcripción»</em> de YouTube.
+                    </p>
+
+                    {shiur.sourceType === "text-only" && (
+                      <div className="admin-field">
+                        <label>Enlace de YouTube de la clase (opcional — cambia automáticamente a video incrustado)</label>
+                        <input
+                          value={shiur.videoUrl ?? ""}
+                          onChange={e => setShiur({ ...shiur, videoUrl: e.target.value })}
+                          placeholder="https://youtu.be/... o https://www.youtube.com/watch?v=..."
+                        />
+                      </div>
+                    )}
+
+                    <div className="admin-field">
+                      <label htmlFor="transcript-file-input">Archivo de subtítulos (.srt, .vtt o .txt)</label>
+                      <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+                        <input
+                          id="transcript-file-input"
+                          type="file"
+                          accept=".srt,.vtt,.txt,text/plain,text/vtt"
+                          onChange={e => void handleTranscriptFile(e.target.files?.[0] ?? null)}
+                        />
+                        {transcriptFileName && (
+                          <span className="admin-hint">Archivo cargado: {transcriptFileName}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="admin-field">
+                      <label htmlFor="transcript-raw-input">Transcripción cruda (SRT, VTT o texto con tiempos MM:SS)</label>
+                      <textarea
+                        id="transcript-raw-input"
+                        rows={6}
+                        value={transcriptRaw}
+                        onChange={e => setTranscriptRaw(e.target.value)}
+                        placeholder={"0:00\nShalom a todos, comenzamos la clase de hoy...\n2:15\nAhora revisamos la fuente en la Mishná..."}
+                      />
+                    </div>
+
+                    <div style={{ display: "flex", gap: "14px", alignItems: "center", flexWrap: "wrap", marginBottom: "10px", fontSize: "12px" }}>
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                        <span>Duración por bloque:</span>
+                        <select
+                          value={transcriptBlockSeconds}
+                          onChange={e => setTranscriptBlockSeconds(Number(e.target.value) || 180)}
+                        >
+                          <option value={120}>~2 min (detallado)</option>
+                          <option value={180}>~3 min (recomendado)</option>
+                          <option value={300}>~5 min (resumido)</option>
+                        </select>
+                      </label>
+
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                        <input
+                          type="checkbox"
+                          checked={transcriptAppend}
+                          onChange={e => setTranscriptAppend(e.target.checked)}
+                        />
+                        <span>Agregar al final (en vez de reemplazar)</span>
+                      </label>
+
+                      <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer" }}>
+                        <input
+                          type="checkbox"
+                          checked={transcriptEnhanceAI}
+                          onChange={e => setTranscriptEnhanceAI(e.target.checked)}
+                        />
+                        <span>Pulir títulos y términos hebreos con IA (opcional)</span>
+                      </label>
+                    </div>
+
+                    {transcriptWarnings.length > 0 && (
+                      <div style={{ fontSize: "11px", color: "#8a5a00", background: "#fff8e6", border: "1px solid #f0d799", borderRadius: "6px", padding: "8px 10px", marginBottom: "10px" }}>
+                        {transcriptWarnings.map((w, i) => (
+                          <div key={i}>⚠️ {w}</div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="admin-primary"
+                        disabled={busy || importingTranscript || (!transcriptRaw.trim() && !(shiur.videoUrl ?? "").trim())}
+                        onClick={() => void importTranscript()}
+                      >
+                        {importingTranscript ? "Procesando…" : "Generar fragmentos"}
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn"
+                        disabled={importingTranscript || (!transcriptRaw && !transcriptFileName)}
+                        onClick={() => { setTranscriptRaw(""); setTranscriptFileName(""); setTranscriptWarnings([]); }}
+                      >
+                        Limpiar
+                      </button>
+                      <span className="admin-hint">
+                        Los fragmentos se cargan abajo para que los revises antes de pulsar Guardar cambios.
+                      </span>
+                    </div>
+                  </div>
+                )}
                 {shiur.passages.map((passage, idx) => (
                   <div key={idx} className="admin-passage">
                     <div className="admin-grid-3">

@@ -2,7 +2,7 @@
 > **Source of Truth:** PostgreSQL (SCA Matrix - FSCA)
 > **Project:** Beit Avraham
 > **Cycle:** 11111111-2222-3333-4444-555555555555
-> **Last Synced:** 2026-12-01T17:53:52.507Z
+> **Last Synced:** 2026-12-01T19:30:18.427Z
 
 ## Sprint/Tarea: Frontend - Base implementada
 
@@ -168,4 +168,12 @@
 | N63 | Registro retrospectivo 2026-12-01: portada usa x-content-token y confirma exito remoto antes de actualizar vista/copia local; UserAdmin consulta con token y descarta respuestas obsoletas. Archivos: ContentAdmin.tsx y UserAdmin.tsx. test_admin_content_local.cjs, typecheck y build aprobados. Transporte de pruebas simulado; sin verificacion de escritura real en Supabase. Evidencia: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; revisado y aprobado el 2026-12-01. | ✅ Hecho |
 | N64 | Registro retrospectivo 2026-12-01: GET /api/contenido valida y filtra kind en PostgREST y respaldo; mantiene restriccion de usuarios sin token y respeta vacio filtrado. test_content_kind_local.cjs, regresion y typecheck aprobados; transporte simulado. Evidencia: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; sin cambios externos; revisado y aprobado el 2026-12-01. | ✅ Hecho |
 | N65 | Registro retrospectivo 2026-12-01: Javruta JSON/SSE resuelve clase y fragmento desde store; reproductor sustituye lista sin mezclar seed; store podcast y RSS respetan vacio valido. test_content_coherence_local.cjs, regresiones, typecheck y build aprobados. Navegador mostro 7 episodios y 0 audios; origen Matrix/fallback no verificado. Fallback de clases permanece. Evidencia: AI_CONTEXT/registro_ux_roles_2026-12-01.md. Sin captura original ni medicion de tiempo, costo o ahorro; revisado y aprobado el 2026-12-01. | ✅ Hecho |
+
+## Sprint/Tarea: Sprint 14: Importador gratuito de transcripciones YouTube
+
+| Nodo | Tarea | Estado |
+|---|---|---|
+| N66 | Motor determinista de parseo de transcripciones (SRT, VTT y texto con timestamps de YouTube/Meet), agrupacion en ShiurPassage[] y normalizacion de URLs de YouTube a embed con enablejsapi=1, con suite de pruebas unitarias | ✅ Hecho |
+| N67 | Endpoint POST /api/contenido/transcript protegido por token con parseo gratuito determinista y refinamiento editorial opcional con IA (titulos y terminos hebreos sin alterar timestamps), con pruebas locales | ✅ Hecho |
+| N68 | UI de importacion rapida en ContentAdmin.tsx (archivo .srt/.vtt/.txt o texto pegado, conversion automatica de URL YouTube, selector de duracion de bloque y vista previa editable antes de guardar), typecheck y build | ✅ Hecho |
 

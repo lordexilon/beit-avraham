@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 14: Importador gratuito de transcripciones YouTube",
+  "node_id": "N68",
+  "task_key": "N68-transcript-ui-20261201",
+  "task_desc": "UI de importacion rapida en ContentAdmin.tsx (archivo .srt/.vtt/.txt o texto pegado, conversion automatica de URL YouTube, selector de duracion de bloque y vista previa editable antes de guardar), typecheck y build"
+}
