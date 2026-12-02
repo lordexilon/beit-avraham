@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 17: Visibilidad del Tutorial por Rol",
+  "node_id": "N73",
+  "task_key": "N73-tutorial-role-visibility-20261201",
+  "task_desc": "Restringir visibilidad de recorridos, simulador de carga y FAQ del tutorial segun rol activo (visitante/estudiante solo ve guia Estudiante; docente ve Docente+Estudiante; admin ve los 3) tanto en #tutorial como en /tutorial, con pruebas y build"
+}

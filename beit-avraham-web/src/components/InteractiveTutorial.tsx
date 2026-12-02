@@ -7,8 +7,9 @@ import {
   SAMPLE_TRANSCRIPT_SRT,
   SAMPLE_TRANSCRIPT_YOUTUBE,
   SAMPLE_YOUTUBE_URL,
-  TUTORIAL_FAQS,
-  TUTORIAL_TRACKS,
+  canSeeTutorialSimulator,
+  getVisibleTutorialFaqs,
+  getVisibleTutorialTracks,
   type TutorialRoleId,
   type TutorialTargetSection
 } from "../data/tutorial";
@@ -20,28 +21,66 @@ import {
 interface InteractiveTutorialProps {
   /** Cuando es true se renderiza como página independiente en /tutorial. */
   standalone?: boolean;
-  initialRole?: TutorialRoleId;
+  /** Rol activo del usuario autenticado (null/undefined = visitante o estudiante). */
+  userRole?: TutorialRoleId | null;
   onOpenSection?: (section: TutorialTargetSection) => void;
 }
 
 const STORAGE_KEY = "beit_avraham_tutorial_checks_v1";
 
+function isValidRole(value: unknown): value is TutorialRoleId {
+  return value === "admin" || value === "docente" || value === "estudiante";
+}
+
 export default function InteractiveTutorial({
   standalone = false,
-  initialRole = "docente",
+  userRole,
   onOpenSection
 }: InteractiveTutorialProps) {
-  const [role, setRole] = useState<TutorialRoleId>(initialRole);
+  const [detectedStandaloneRole, setDetectedStandaloneRole] = useState<TutorialRoleId | null>(null);
+
+  useEffect(() => {
+    if (userRole !== undefined || typeof window === "undefined") return;
+    try {
+      const savedUser = localStorage.getItem("beit_avraham_active_user");
+      if (savedUser) {
+        const parsed = JSON.parse(savedUser) as { role?: unknown };
+        if (isValidRole(parsed?.role)) {
+          setDetectedStandaloneRole(parsed.role);
+        }
+      }
+    } catch {}
+  }, [userRole]);
+
+  const effectiveUserRole: TutorialRoleId | null = userRole !== undefined ? userRole : detectedStandaloneRole;
+  const visibleTracks = useMemo(() => getVisibleTutorialTracks(effectiveUserRole), [effectiveUserRole]);
+  const visibleFaqs = useMemo(() => getVisibleTutorialFaqs(effectiveUserRole), [effectiveUserRole]);
+  const showSimulator = canSeeTutorialSimulator(effectiveUserRole);
+
+  const [role, setRole] = useState<TutorialRoleId>(visibleTracks[0]?.id ?? "estudiante");
   const [stepIndex, setStepIndex] = useState(0);
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
-  const [openFaqId, setOpenFaqId] = useState<string | null>(TUTORIAL_FAQS[0]?.id ?? null);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(visibleFaqs[0]?.id ?? null);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Estado del simulador interactivo (corre 100 % en navegador, sin tocar la base de datos)
+  // Estado del simulador interactivo (solo visible para docente/admin; corre en navegador sin tocar Matrix)
   const [simUrl, setSimUrl] = useState(SAMPLE_YOUTUBE_URL);
   const [simTranscript, setSimTranscript] = useState(SAMPLE_TRANSCRIPT_YOUTUBE);
   const [simBlockSeconds, setSimBlockSeconds] = useState(180);
   const [simSelectedPassage, setSimSelectedPassage] = useState(0);
+
+  useEffect(() => {
+    if (!visibleTracks.some(track => track.id === role)) {
+      setRole(visibleTracks[0]?.id ?? "estudiante");
+      setStepIndex(0);
+    }
+  }, [visibleTracks, role]);
+
+  useEffect(() => {
+    if (openFaqId && !visibleFaqs.some(faq => faq.id === openFaqId)) {
+      setOpenFaqId(visibleFaqs[0]?.id ?? null);
+    }
+  }, [visibleFaqs, openFaqId]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -55,8 +94,8 @@ export default function InteractiveTutorial({
   }, []);
 
   const currentTrack = useMemo(
-    () => TUTORIAL_TRACKS.find(t => t.id === role) ?? TUTORIAL_TRACKS[0],
-    [role]
+    () => visibleTracks.find(t => t.id === role) ?? visibleTracks[0],
+    [visibleTracks, role]
   );
 
   const safeStepIndex = Math.min(stepIndex, currentTrack.steps.length - 1);
@@ -160,9 +199,13 @@ export default function InteractiveTutorial({
           <div className="tutorial-hero-top">
             <div>
               <p className="eyebrow">GUÍA INTERACTIVA · BEIT AVRAHAM</p>
-              <h1 id="tutorial-main-heading">Cómo cargar contenido y usar la plataforma</h1>
+              <h1 id="tutorial-main-heading">
+                {showSimulator ? "Cómo cargar contenido y usar la plataforma" : "Cómo estudiar en Beit Avraham"}
+              </h1>
               <p className="tutorial-hero-sub">
-                Elige tu rol para recorrer paso a paso cómo grabar clases gratis, importar transcripciones de YouTube y aprovechar todas las herramientas de estudio.
+                {showSimulator
+                  ? "Recorre paso a paso las herramientas habilitadas para tu rol: clases en YouTube, transcripciones sincronizadas, gestión y experiencia de estudio."
+                  : "Recorre paso a paso cómo ver clases sincronizadas, preguntar a Tu Javrutá, practicar en el Alefato Hebreo y guardar tus notas."}
               </p>
             </div>
             {!standalone && (
@@ -177,22 +220,24 @@ export default function InteractiveTutorial({
             )}
           </div>
 
-          <div className="tutorial-role-tabs" role="tablist" aria-label="Recorridos por rol">
-            {TUTORIAL_TRACKS.map(track => (
-              <button
-                key={track.id}
-                type="button"
-                role="tab"
-                aria-selected={role === track.id}
-                className={`tutorial-role-tab ${role === track.id ? "active" : ""}`}
-                onClick={() => selectRole(track.id)}
-              >
-                <span className="tutorial-role-badge">{track.badge}</span>
-                <strong>{track.title}</strong>
-                <small>{track.steps.length} pasos prácticos</small>
-              </button>
-            ))}
-          </div>
+          {visibleTracks.length > 1 && (
+            <div className="tutorial-role-tabs" role="tablist" aria-label="Recorridos por rol">
+              {visibleTracks.map(track => (
+                <button
+                  key={track.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={role === track.id}
+                  className={`tutorial-role-tab ${role === track.id ? "active" : ""}`}
+                  onClick={() => selectRole(track.id)}
+                >
+                  <span className="tutorial-role-badge">{track.badge}</span>
+                  <strong>{track.title}</strong>
+                  <small>{track.steps.length} pasos prácticos</small>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Recorrido interactivo paso a paso */}
@@ -306,8 +351,9 @@ export default function InteractiveTutorial({
           </article>
         </section>
 
-        {/* Simulador interactivo de importación (sin tocar la base de datos) */}
-        <section className="tutorial-simulator" aria-labelledby="tutorial-sim-heading">
+        {/* Simulador interactivo de importación (solo docente y administrador; sin tocar la base de datos) */}
+        {showSimulator && (
+          <section className="tutorial-simulator" aria-labelledby="tutorial-sim-heading">
           <div className="tutorial-sim-head">
             <div>
               <p className="eyebrow">PRÁCTICA EN VIVO · SIN RIESGO</p>
@@ -422,13 +468,14 @@ export default function InteractiveTutorial({
               </p>
             </div>
           </div>
-        </section>
+          </section>
+        )}
 
         {/* Preguntas frecuentes */}
         <section className="tutorial-faq" aria-labelledby="tutorial-faq-heading">
           <h2 id="tutorial-faq-heading">Preguntas frecuentes</h2>
           <div className="tutorial-faq-list">
-            {TUTORIAL_FAQS.map(faq => {
+            {visibleFaqs.map(faq => {
               const isOpen = openFaqId === faq.id;
               return (
                 <div key={faq.id} className={`tutorial-faq-item ${isOpen ? "open" : ""}`}>

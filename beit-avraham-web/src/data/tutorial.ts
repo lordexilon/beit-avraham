@@ -24,6 +24,8 @@ export interface TutorialFaqItem {
   id: string;
   question: string;
   answer: string;
+  /** Roles que pueden visualizar esta pregunta frecuente. */
+  roles: TutorialRoleId[];
 }
 
 export const TUTORIAL_TRACKS: TutorialTrack[] = [
@@ -246,23 +248,63 @@ export const SAMPLE_TRANSCRIPT_SRT = [
 
 export const TUTORIAL_FAQS: TutorialFaqItem[] = [
   {
+    id: "faq-seek",
+    question: "¿Cómo salto a un minuto exacto de una clase?",
+    answer: "Dentro del Folio de estudio, haz clic sobre cualquier fragmento numerado de la transcripción: el reproductor de YouTube saltará automáticamente a ese segundo exacto.",
+    roles: ["estudiante", "docente", "admin"]
+  },
+  {
+    id: "faq-notes",
+    question: "¿Se conservan mis notas si cambio de computadora o celular?",
+    answer: "Actualmente tus notas se autoguardan en el navegador que estés usando, separadas por cada clase. Si vas a estudiar en otro dispositivo, usa el botón de exportar en Markdown (.md) para llevar una copia contigo.",
+    roles: ["estudiante", "docente", "admin"]
+  },
+  {
+    id: "faq-share",
+    question: "¿Cómo comparto este tutorial por WhatsApp o correo?",
+    answer: "Usa el botón «Copiar enlace /tutorial» arriba de esta página. Esa dirección abre la guía directamente en cualquier teléfono o computadora.",
+    roles: ["estudiante", "docente", "admin"]
+  },
+  {
     id: "faq-privacy",
     question: "¿Qué visibilidad debo elegir en YouTube: «No listado» o «Privado»?",
-    answer: "Elige siempre «No listado» (si quieres que solo lo vean quienes entren a Beit Avraham) o «Público». Nunca uses «Privado», porque YouTube impide reproducir videos privados dentro de otra página web."
+    answer: "Elige siempre «No listado» (si quieres que solo lo vean quienes entren a Beit Avraham) o «Público». Nunca uses «Privado», porque YouTube impide reproducir videos privados dentro de otra página web.",
+    roles: ["docente", "admin"]
   },
   {
     id: "faq-hebrew",
     question: "¿Qué hago si los subtítulos automáticos de YouTube escriben mal palabras en hebreo?",
-    answer: "Al pulsar «Generar fragmentos», todos los bloques aparecen editables en pantalla antes de guardar. Puedes corregir palabras como Shabat, Halajá, Mishná o Zóhar en segundos — o activar el pulido opcional con IA si tienes XAI_API_KEY configurada."
+    answer: "Al pulsar «Generar fragmentos», todos los bloques aparecen editables en pantalla antes de guardar. Puedes corregir palabras como Shabat, Halajá, Mishná o Zóhar en segundos — o activar el pulido opcional con IA si tienes XAI_API_KEY configurada.",
+    roles: ["docente", "admin"]
   },
   {
     id: "faq-token",
     question: "¿Por qué me pide un Token de escritura para cargar clases o ver usuarios?",
-    answer: "El token (CONTENT_ADMIN_TOKEN) protege el panel administrativo contra ediciones no autorizadas y evita que los correos/perfiles de los estudiantes queden expuestos al público."
-  },
-  {
-    id: "faq-share",
-    question: "¿Cómo comparto este tutorial por WhatsApp o correo sin que tengan que buscarlo?",
-    answer: "Usa el botón «Copiar enlace /tutorial» arriba de esta página. Esa dirección abre el tutorial independiente directamente en cualquier teléfono o computadora."
+    answer: "El token (CONTENT_ADMIN_TOKEN) protege el panel administrativo contra ediciones no autorizadas y evita que los correos/perfiles de los estudiantes queden expuestos al público.",
+    roles: ["docente", "admin"]
   }
 ];
+
+/** Roles de tutorial visibles según el rol autenticado (visitantes y estudiantes solo ven Estudiante). */
+export function getAllowedTutorialRoles(userRole?: TutorialRoleId | null): TutorialRoleId[] {
+  if (userRole === "admin") return ["admin", "docente", "estudiante"];
+  if (userRole === "docente") return ["docente", "estudiante"];
+  return ["estudiante"];
+}
+
+/** Solo docentes y administradores ven el simulador de carga de YouTube y transcripciones. */
+export function canSeeTutorialSimulator(userRole?: TutorialRoleId | null): boolean {
+  return userRole === "admin" || userRole === "docente";
+}
+
+export function getVisibleTutorialTracks(userRole?: TutorialRoleId | null): TutorialTrack[] {
+  const allowed = getAllowedTutorialRoles(userRole);
+  return allowed
+    .map(roleId => TUTORIAL_TRACKS.find(track => track.id === roleId))
+    .filter((track): track is TutorialTrack => Boolean(track));
+}
+
+export function getVisibleTutorialFaqs(userRole?: TutorialRoleId | null): TutorialFaqItem[] {
+  const allowed = new Set(getAllowedTutorialRoles(userRole));
+  return TUTORIAL_FAQS.filter(faq => faq.roles.some(role => allowed.has(role)));
+}

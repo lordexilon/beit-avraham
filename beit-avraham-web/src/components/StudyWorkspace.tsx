@@ -1277,13 +1277,7 @@ export default function StudyWorkspace({
 
         {section === "tutorial" && (
           <InteractiveTutorial
-            initialRole={
-              currentUser?.role === "admin"
-                ? "admin"
-                : currentUser?.role === "estudiante"
-                  ? "estudiante"
-                  : "docente"
-            }
+            userRole={currentUser?.role ?? null}
             onOpenSection={target => {
               if ((target === "admin" || target === "users") && !currentUser) {
                 setLoginModalOpen(true);

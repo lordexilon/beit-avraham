@@ -37,8 +37,30 @@ function run() {
     }
   }
 
-  // 2. Verificar FAQs
-  assert(tutorial.TUTORIAL_FAQS.length >= 4);
+  // 2. Verificar visibilidad estricta por rol (visitante/estudiante NO ven docente/admin ni simulador)
+  assert.deepEqual(Array.from(tutorial.getAllowedTutorialRoles(null)), ['estudiante']);
+  assert.deepEqual(Array.from(tutorial.getAllowedTutorialRoles('estudiante')), ['estudiante']);
+  assert.deepEqual(Array.from(tutorial.getAllowedTutorialRoles('docente')), ['docente', 'estudiante']);
+  assert.deepEqual(Array.from(tutorial.getAllowedTutorialRoles('admin')), ['admin', 'docente', 'estudiante']);
+
+  assert.equal(tutorial.canSeeTutorialSimulator(null), false);
+  assert.equal(tutorial.canSeeTutorialSimulator('estudiante'), false);
+  assert.equal(tutorial.canSeeTutorialSimulator('docente'), true);
+  assert.equal(tutorial.canSeeTutorialSimulator('admin'), true);
+
+  const studentTracks = tutorial.getVisibleTutorialTracks('estudiante');
+  assert.equal(studentTracks.length, 1);
+  assert.equal(studentTracks[0].id, 'estudiante');
+
+  const studentFaqs = tutorial.getVisibleTutorialFaqs(null);
+  assert(studentFaqs.length >= 3);
+  assert(!studentFaqs.some(f => f.answer.includes('CONTENT_ADMIN_TOKEN')), 'Estudiante no debe ver FAQs de token admin');
+
+  const adminFaqs = tutorial.getVisibleTutorialFaqs('admin');
+  assert.equal(adminFaqs.length, tutorial.TUTORIAL_FAQS.length);
+
+  // 3. Verificar FAQs completas
+  assert(tutorial.TUTORIAL_FAQS.length >= 6);
   assert.equal(new Set(tutorial.TUTORIAL_FAQS.map(f => f.id)).size, tutorial.TUTORIAL_FAQS.length);
 
   // 3. Verificar que los ejemplos del simulador son 100 % funcionales con el parser y validador real

@@ -1,5 +1,14 @@
 # 🔄 CONTEXTO ACTIVO (v3.0 - Swarm Edition)
 
+## Sprint 17: Visibilidad del Tutorial por Rol (N73) — 2026-12-01
+
+- Restringida la visibilidad de recorridos, simulador de carga de YouTube y FAQs en `InteractiveTutorial.tsx` y `src/data/tutorial.ts` según el rol activo (`userRole`):
+  - **Visitante / Estudiante:** solo ve la guía **Estudiante** y sus FAQs (sin pestañas de Docente/Admin ni simulador de carga).
+  - **Docente (Moré):** ve **Moré / Docente** (con simulador) + **Estudiante**.
+  - **Administrador:** ve los **3 recorridos** completos + simulador + todas las FAQs.
+- En `/tutorial` independiente se muestra Estudiante por defecto, y se habilitan Docente/Admin si existe sesión de ese rol en el navegador (`beit_avraham_active_user`). En `StudyWorkspace.tsx` recibe `userRole={currentUser?.role ?? null}` reactivamente.
+- Nota SCA: al momento de ejecutar N73, `SCA_Matrix` local estaba apagado por límite de RAM; quedó el manifiesto `AI_CONTEXT/task_workflows/n73_workflow.json` listo para registrar/conciliar en Matrix cuando se encienda (sin editar `swarm_ledger.md` a mano ni fabricar métricas).
+
 ## Sprint 16: Tutorial Interactivo Integrado y Ruta /tutorial — 2026-12-01
 
 - Creado tutorial interactivo por roles (**Moré / Docente**, **Administrador**, **Estudiante**) accesible tanto integrado dentro de `StudyWorkspace` (`#tutorial` + enlace desde `ContentAdmin`) como de forma independiente en `/tutorial` (ejecutado en modo STRICT con `scripts/task_workflow.cjs`, nodos `N71` y `N72`).
