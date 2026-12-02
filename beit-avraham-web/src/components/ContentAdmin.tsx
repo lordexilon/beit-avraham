@@ -578,6 +578,15 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
           </p>
         </div>
         <div className="admin-token">
+          <a
+            href="/tutorial"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="admin-btn"
+            style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "6px", marginBottom: "6px" }}
+          >
+            📖 Tutorial interactivo ↗
+          </a>
           <label htmlFor="token-input">Token de escritura</label>
           <input
             id="token-input"

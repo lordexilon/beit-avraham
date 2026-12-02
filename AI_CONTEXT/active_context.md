@@ -1,5 +1,12 @@
 # 🔄 CONTEXTO ACTIVO (v3.0 - Swarm Edition)
 
+## Sprint 16: Tutorial Interactivo Integrado y Ruta /tutorial — 2026-12-01
+
+- Creado tutorial interactivo por roles (**Moré / Docente**, **Administrador**, **Estudiante**) accesible tanto integrado dentro de `StudyWorkspace` (`#tutorial` + enlace desde `ContentAdmin`) como de forma independiente en `/tutorial` (ejecutado en modo STRICT con `scripts/task_workflow.cjs`, nodos `N71` y `N72`).
+- **N71 (`beit-avraham-web/src/data/tutorial.ts`, `beit-avraham-web/src/components/InteractiveTutorial.tsx`):** recorridos paso a paso con barra de progreso, checklist persistido en `localStorage`, preguntas frecuentes en acordeón, botón copiar enlace `/tutorial` y simulador interactivo en vivo de URL + transcripción YouTube usando `transcriptParser.ts` en el navegador (sin tocar Matrix).
+- **N72 (`beit-avraham-web/src/app/tutorial/page.tsx`, `StudyWorkspace.tsx`, `ContentAdmin.tsx`, `globals.css`):** ruta estática independiente `/tutorial`, integración en navegación por roles, acceso rápido en nueva pestaña desde Gestión de Contenidos y estilos responsive nativos.
+- **Verificación local:** `tests/test_tutorial_local.cjs`, regresiones (`test_admin_content_local`, `test_content_admin_transcript_local`, `test_alefato_local`), `npm run typecheck`, `npm run build` y `git diff --check`. Sin escrituras a Supabase ni deploy en este paso.
+
 ## Sprint 15: Alefato Hebreo Interactivo Nativo — 2026-12-01
 
 - Replicado e integrado nativamente el Alefato Hebreo en `beit-avraham-web` eliminando el `<iframe>` y toda referencia externa a `alefato.auto.hostybee.com` (ejecutado en modo STRICT con `scripts/task_workflow.cjs`, nodos `N69` y `N70`).

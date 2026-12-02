@@ -2,7 +2,7 @@
 > **Source of Truth:** PostgreSQL (SCA Matrix - FSCA)
 > **Project:** Beit Avraham
 > **Cycle:** 11111111-2222-3333-4444-555555555555
-> **Last Synced:** 2026-12-01T20:23:06.802Z
+> **Last Synced:** 2026-12-02T00:30:37.677Z
 
 ## Sprint/Tarea: Frontend - Base implementada
 
@@ -183,4 +183,11 @@
 |---|---|---|
 | N69 | Datos tipados del Alefato (src/data/alefato.ts: 22 consonantes con Sofit y Guematria + 13 vocales Niqqud) y componente nativo AlefatoSection.tsx con 4 pestanas (Consonantes, Vocales, Flashcards 3D y Taller de Caligrafia Canvas tactil + audio he-IL) | ✅ Hecho |
 | N70 | Estilos nativos responsive en globals.css, reemplazo del iframe externo en StudyWorkspace.tsx eliminando la dependencia a alefato.auto.hostybee.com, pruebas locales, typecheck y build | ✅ Hecho |
+
+## Sprint/Tarea: Sprint 16: Tutorial Interactivo Integrado y Ruta /tutorial
+
+| Nodo | Tarea | Estado |
+|---|---|---|
+| N71 | Datos del tutorial por roles (src/data/tutorial.ts: recorridos Docente, Admin y Estudiante, checklists y FAQ) y componente InteractiveTutorial.tsx con paso a paso interactivo y simulador real de URL/transcripcion YouTube (sin tocar Matrix) + pruebas unitarias | ✅ Hecho |
+| N72 | Ruta independiente /tutorial (src/app/tutorial/page.tsx), integracion en StudyWorkspace.tsx (#tutorial), acceso directo desde ContentAdmin.tsx, estilos responsive en globals.css, pruebas, typecheck y build | ✅ Hecho |
 

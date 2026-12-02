@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 16: Tutorial Interactivo Integrado y Ruta /tutorial",
+  "node_id": "N72",
+  "task_key": "N72-tutorial-integration-20261201",
+  "task_desc": "Ruta independiente /tutorial (src/app/tutorial/page.tsx), integracion en StudyWorkspace.tsx (#tutorial), acceso directo desde ContentAdmin.tsx, estilos responsive en globals.css, pruebas, typecheck y build"
+}

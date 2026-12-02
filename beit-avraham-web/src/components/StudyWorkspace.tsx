@@ -6,6 +6,7 @@ import type { Shiur, ShiurPassage } from "../data/shiurim";
 import type { HalajicSourceItem } from "../data/sources";
 import ListenSection from "./ListenSection";
 import AlefatoSection from "./AlefatoSection";
+import InteractiveTutorial from "./InteractiveTutorial";
 import ContentAdmin from "./ContentAdmin";
 import UserAdmin from "./UserAdmin";
 import LoginModal from "./LoginModal";
@@ -24,6 +25,7 @@ const sections = [
   { id: "users", label: "Gestión de usuarios", symbol: "👥" },
   { id: "history", label: "Mis conversaciones", symbol: "◌" },
   { id: "progress", label: "Mi seder y progreso", symbol: "◷" },
+  { id: "tutorial", label: "Tutorial interactivo", symbol: "📖" },
 ] as const;
 type Section = (typeof sections)[number]["id"];
 
@@ -157,6 +159,7 @@ export default function StudyWorkspace({
       else if (hash === "usuarios" || hash === "users") targetSection = "users";
       else if (hash === "historial" || hash === "history") targetSection = "history";
       else if (hash === "progreso" || hash === "progress") targetSection = "progress";
+      else if (hash === "tutorial" || hash === "guia") targetSection = "tutorial";
       else if (hash.startsWith("ep-")) {
         setInitialEpisodeId(hash.slice(3));
         targetSection = "listen";
@@ -228,16 +231,16 @@ export default function StudyWorkspace({
   // Filtrado de opciones del menú lateral según estado de login y rol
   const visibleSections = sections.filter(item => {
     if (!currentUser) {
-      // Visitante o usuario no logeado: solo las opciones básicas de estudio
-      return ["landing", "study", "library", "listen", "alefato", "sources"].includes(item.id);
+      // Visitante o usuario no logeado: solo las opciones básicas de estudio + tutorial
+      return ["landing", "study", "library", "listen", "alefato", "sources", "tutorial"].includes(item.id);
     }
     if (currentUser.role === "estudiante") {
-      // Estudiante: opciones básicas + mis conversaciones + mi progreso
-      return ["landing", "study", "library", "listen", "alefato", "sources", "history", "progress"].includes(item.id);
+      // Estudiante: opciones básicas + mis conversaciones + mi progreso + tutorial
+      return ["landing", "study", "library", "listen", "alefato", "sources", "history", "progress", "tutorial"].includes(item.id);
     }
     if (currentUser.role === "docente") {
-      // Docente: opciones de estudiante + gestión de contenidos
-      return ["landing", "study", "library", "listen", "alefato", "sources", "history", "progress", "admin"].includes(item.id);
+      // Docente: opciones de estudiante + gestión de contenidos + tutorial
+      return ["landing", "study", "library", "listen", "alefato", "sources", "history", "progress", "admin", "tutorial"].includes(item.id);
     }
     // Administrador: tiene acceso a todo el Beit Midrash
     return true;
@@ -1270,6 +1273,25 @@ export default function StudyWorkspace({
               </div>
             )}
           </section>
+        )}
+
+        {section === "tutorial" && (
+          <InteractiveTutorial
+            initialRole={
+              currentUser?.role === "admin"
+                ? "admin"
+                : currentUser?.role === "estudiante"
+                  ? "estudiante"
+                  : "docente"
+            }
+            onOpenSection={target => {
+              if ((target === "admin" || target === "users") && !currentUser) {
+                setLoginModalOpen(true);
+                return;
+              }
+              navigate(target);
+            }}
+          />
         )}
 
         {section !== "alefato" && (

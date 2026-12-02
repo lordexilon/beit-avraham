@@ -1148,4 +1148,708 @@
   }
 }
 
+/* ============================================================
+   TUTORIAL INTERACTIVO INTEGRADO Y RUTA /tutorial
+   ============================================================ */
+.tutorial-shell {
+  width: 100%;
+  color: #1c355e;
+}
+
+.tutorial-shell.is-standalone {
+  min-height: 100dvh;
+  background: #fdfbf7;
+  padding-bottom: 48px;
+}
+
+.tutorial-standalone-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 24px;
+  background: #fffefa;
+  border-bottom: 1px solid #e4d6c0;
+  box-shadow: 0 2px 10px rgba(24, 54, 61, 0.05);
+}
+
+.tutorial-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: #1c355e;
+}
+
+.tutorial-brand-logo {
+  border-radius: 50%;
+  border: 2px solid #d0a75f;
+  object-fit: cover;
+}
+
+.tutorial-brand-link strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+.tutorial-brand-link span {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.tutorial-standalone-actions,
+.tutorial-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tutorial-container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 16px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.tutorial-hero {
+  background: #fffefa;
+  border: 1px solid #e4d6c0;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(24, 54, 61, 0.05);
+}
+
+.tutorial-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.tutorial-hero h1 {
+  margin: 4px 0 8px;
+  font-family: var(--serif);
+  font-size: clamp(22px, 2.6vw, 32px);
+  color: #1c355e;
+}
+
+.tutorial-hero-sub {
+  margin: 0;
+  max-width: 660px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #526071;
+}
+
+.tutorial-role-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.tutorial-role-tab {
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 2px solid #e4d6c0;
+  background: #fdfbf7;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.tutorial-role-tab:hover {
+  border-color: #d0a75f;
+  background: #fff;
+}
+
+.tutorial-role-tab.active {
+  border-color: #c96a4a;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(201, 106, 74, 0.12);
+}
+
+.tutorial-role-badge {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f0eade;
+  color: #1c355e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tutorial-role-tab.active .tutorial-role-badge {
+  background: #c96a4a;
+  color: #fff;
+}
+
+.tutorial-role-tab strong {
+  font-size: 14px;
+  color: #1c355e;
+}
+
+.tutorial-role-tab small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* Recorrido paso a paso */
+.tutorial-walkthrough {
+  background: #fffefa;
+  border: 1px solid #e4d6c0;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(24, 54, 61, 0.05);
+}
+
+.tutorial-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.tutorial-progress-head h2 {
+  margin: 0 0 4px;
+  font-family: var(--serif);
+  font-size: 22px;
+  color: #1c355e;
+}
+
+.tutorial-progress-head p {
+  margin: 0;
+  font-size: 13px;
+  color: #526071;
+}
+
+.tutorial-progress-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.tutorial-link-btn {
+  border: none;
+  background: none;
+  color: #c96a4a;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.tutorial-progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #efe9dc;
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.tutorial-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #d0a75f, #c96a4a);
+  transition: width 0.25s ease;
+}
+
+.tutorial-stepper {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tutorial-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #e4d6c0;
+  background: #fdfbf7;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tutorial-step-pill.active {
+  background: #1c355e;
+  border-color: #1c355e;
+  color: #fff;
+}
+
+.tutorial-step-pill.done:not(.active) {
+  background: #edf7ed;
+  border-color: #a5d6a7;
+  color: #2e7d32;
+}
+
+.tutorial-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tutorial-step-card {
+  background: #fdfbf7;
+  border: 1px solid #e4d6c0;
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.tutorial-step-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #c96a4a;
+  margin-bottom: 6px;
+}
+
+.tutorial-step-card-head h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 22px;
+  color: #1c355e;
+}
+
+.tutorial-step-card-head p {
+  margin: 0 0 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.tutorial-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tutorial-checklist h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.tutorial-check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #e4d6c0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tutorial-check-item input {
+  margin-top: 3px;
+  width: 17px;
+  height: 17px;
+  accent-color: #c96a4a;
+  flex-shrink: 0;
+}
+
+.tutorial-check-item.is-checked {
+  background: #f3faf3;
+  border-color: #b7dfb9;
+  color: #2e5e32;
+}
+
+.tutorial-check-item.is-checked span {
+  text-decoration: line-through;
+}
+
+.tutorial-tip {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fff8e6;
+  border: 1px solid #f0d799;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #6d4c13;
+  margin-bottom: 18px;
+}
+
+.tutorial-step-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tutorial-step-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tutorial-btn-primary,
+.tutorial-btn-secondary,
+.tutorial-btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tutorial-btn-primary {
+  background: #1c355e;
+  color: #fff;
+  border: 1px solid #1c355e;
+}
+
+.tutorial-btn-primary:hover:not(:disabled) {
+  background: #27487e;
+}
+
+.tutorial-btn-secondary {
+  background: #fff;
+  color: #1c355e;
+  border: 1px solid #d5c7ae;
+}
+
+.tutorial-btn-secondary:hover:not(:disabled) {
+  background: #f5efe3;
+}
+
+.tutorial-btn-accent {
+  background: #c96a4a;
+  color: #fff;
+  border: 1px solid #c96a4a;
+}
+
+.tutorial-btn-accent:hover {
+  background: #b15739;
+}
+
+.tutorial-btn-primary:disabled,
+.tutorial-btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Simulador en vivo */
+.tutorial-simulator {
+  background: #fffefa;
+  border: 1px solid #e4d6c0;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 4px 16px rgba(24, 54, 61, 0.05);
+}
+
+.tutorial-sim-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.tutorial-sim-head h2 {
+  margin: 4px 0 6px;
+  font-family: var(--serif);
+  font-size: 22px;
+  color: #1c355e;
+}
+
+.tutorial-sim-head p {
+  margin: 0;
+  max-width: 650px;
+  font-size: 13.5px;
+  color: #526071;
+  line-height: 1.5;
+}
+
+.tutorial-sim-presets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tutorial-sim-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.tutorial-sim-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutorial-sim-inputs label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #1c355e;
+}
+
+.tutorial-sim-inputs input,
+.tutorial-sim-inputs textarea,
+.tutorial-sim-inputs select {
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid #d5c7ae;
+  background: #fff;
+  font-size: 13px;
+  color: #1c355e;
+  font-family: inherit;
+}
+
+.tutorial-sim-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tutorial-sim-url-status {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.tutorial-sim-url-status.ok {
+  background: #edf7ed;
+  border: 1px solid #b7dfb9;
+  color: #205424;
+}
+
+.tutorial-sim-url-status.warn {
+  background: #fff8e6;
+  border: 1px solid #f0d799;
+  color: #7b5a24;
+}
+
+.tutorial-sim-output {
+  background: #fdfbf7;
+  border: 1px solid #e4d6c0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tutorial-sim-meta {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #475569;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e4d6c0;
+}
+
+.tutorial-sim-warning {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff8e6;
+  border: 1px solid #f0d799;
+  font-size: 12px;
+  color: #7b5a24;
+}
+
+.tutorial-sim-passages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.tutorial-sim-passage {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #e4d6c0;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tutorial-sim-passage.active {
+  border-color: #c96a4a;
+  background: #fff9f5;
+  box-shadow: 0 2px 8px rgba(201, 106, 74, 0.12);
+}
+
+.tutorial-sim-passage-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.tutorial-sim-time {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #1c355e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.tutorial-sim-passage-head strong {
+  font-size: 13px;
+  color: #1c355e;
+}
+
+.tutorial-sim-passage p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.tutorial-sim-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.tutorial-sim-tags span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f0eade;
+  color: #1c355e;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.tutorial-sim-empty,
+.tutorial-sim-note {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* FAQ */
+.tutorial-faq {
+  background: #fffefa;
+  border: 1px solid #e4d6c0;
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.tutorial-faq h2 {
+  margin: 0 0 14px;
+  font-family: var(--serif);
+  font-size: 22px;
+  color: #1c355e;
+}
+
+.tutorial-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tutorial-faq-item {
+  border: 1px solid #e4d6c0;
+  border-radius: 10px;
+  background: #fdfbf7;
+  overflow: hidden;
+}
+
+.tutorial-faq-q {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  color: #1c355e;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.tutorial-faq-a {
+  margin: 0;
+  padding: 0 16px 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #475569;
+}
+
+@media (max-width: 850px) {
+  .tutorial-role-tabs {
+    grid-template-columns: 1fr;
+  }
+  .tutorial-sim-grid {
+    grid-template-columns: 1fr;
+  }
+  .tutorial-standalone-bar {
+    padding: 10px 14px;
+  }
+  .tutorial-hero,
+  .tutorial-walkthrough,
+  .tutorial-simulator,
+  .tutorial-faq {
+    padding: 16px;
+  }
+}
+
 

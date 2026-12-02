@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 16: Tutorial Interactivo Integrado y Ruta /tutorial",
+  "node_id": "N71",
+  "task_key": "N71-tutorial-core-20261201",
+  "task_desc": "Datos del tutorial por roles (src/data/tutorial.ts: recorridos Docente, Admin y Estudiante, checklists y FAQ) y componente InteractiveTutorial.tsx con paso a paso interactivo y simulador real de URL/transcripcion YouTube (sin tocar Matrix) + pruebas unitarias"
+}
