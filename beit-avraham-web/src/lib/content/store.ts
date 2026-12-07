@@ -177,11 +177,10 @@ function isUserProfile(value: unknown): value is UserProfile {
   return typeof candidate.id === "string" && typeof candidate.name === "string" && typeof candidate.email === "string";
 }
 
-/** Usuarios y estudiantes desde Matrix. Cae a usuarios canónicos si Matrix no responde. */
+/** Los perfiles privados solo se obtienen mediante la API administrativa autorizada. */
 export async function listUsers(): Promise<UserProfile[]> {
-  const items = await listContentItems("usuario");
-  const users = (items ?? []).map(item => item.payload).filter(isUserProfile);
-  return users.length > 0 ? users : CANONICAL_USERS;
+  // Never serialize private profiles or demo login identities in public page props.
+  return [];
 }
 
 /** Configuración de la Landing Page desde Matrix. Cae a DEFAULT_LANDING_SETTINGS si Matrix no responde. */

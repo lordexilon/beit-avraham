@@ -1,3 +1,4 @@
+import { privateSupabaseEndpoint } from "../../../../lib/supabaseServer";
 import { SHIURIM_CATALOG } from "../../../../data/shiurim";
 import { HALAJIC_SOURCES_CATALOG } from "../../../../data/sources";
 import { PODCAST_SERIES } from "../../../../data/podcast";
@@ -13,12 +14,7 @@ import { validatePayload } from "../../../../lib/content/validate";
  * Es idempotente por (project_name, kind, slug): correrlo dos veces no duplica.
  */
 
-function endpoint(): { url: string; key: string } | null {
-  const url = process.env.SCA_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SCA_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  return { url: url.replace(/\/$/, ""), key };
-}
+const endpoint = privateSupabaseEndpoint;
 
 export async function POST(request: Request) {
   const auth = authorizeContentWrite(request);

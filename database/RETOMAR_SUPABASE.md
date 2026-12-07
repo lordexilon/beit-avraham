@@ -1,0 +1,34 @@
+# Punto de continuidad — 7 de diciembre de 2026
+
+## Alcance guardado
+
+Preparación local para catálogo editorial público y corpus, perfiles y telemetría privados. No se aplicó SQL ni se desplegó Vercel en esta revisión. El SQL es un borrador para validar en staging; no constituye una migración de producción verificada.
+
+Las rutas administrativas usan `SCA_SUPABASE_SERVICE_ROLE_KEY` solo en servidor y requieren `CONTENT_ADMIN_TOKEN`. La clave anónima sirve únicamente para lectura pública. No se incluyeron secretos en este documento.
+
+## Evidencia RAG y límites
+
+La consulta remota realizada previamente en este chat encontró cuatro tablas en `fsca`, tres perfiles de demostración y cero documentos en `knowledge_base`. Ese resultado es una fotografía de esa consulta, no una medición posterior.
+
+Existe código de recuperación vectorial e híbrida y respaldo local. `generateEmbedding` genera vectores deterministas mediante hash de palabras; no es un modelo de embeddings semánticos. Una respuesta del chat o del catálogo compilado no prueba recuperación desde Supabase. Falta validar ingesta real, resultados recuperados y uso de esas fuentes en la respuesta.
+
+## Comprobaciones de esta revisión
+
+- Pasó `node tests/test_supabase_server_local.cjs`: conexión privada sin fallback a anon y alcance estático del SQL.
+- Pasó `node tests/test_content_kind_local.cjs`: filtros y privacidad del endpoint de contenido con transporte simulado.
+- Typecheck pasó. Build interrumpido por EPERM al crear .next/static/chunks/app/api/contenido; no se pudo verificar compilación completa. No tratar estas pruebas como validación del SQL ni de producción.
+
+## Pendientes antes de publicar
+
+1. Resolver autenticación: `LoginModal` continúa buscando por correo sin verificar contraseña. `listUsers()` ya no entrega perfiles en la página pública; por ello ese flujo de login no queda funcional. No usar roles de localStorage como autorización.
+2. Coordinar la UI de generación de podcasts: el endpoint ahora exige autorización administrativa; revisar el llamador en `ListenSection` que no envía token.
+3. Configurar la credencial privada exclusivamente en servidor, con autorización, y validar el proyecto de destino. No se configuraron secretos en esta etapa.
+4. Validar el SQL en una copia/staging con esquema equivalente: catálogo legible, perfiles/corpus/telemetría inaccesibles para anon y escritura administrativa operativa. Revisar también permisos de RPC `fsca`, secuencias y cualquier vista preexistente; el borrador simplificado no revoca funciones compartidas en bloque.
+5. Ingerir un documento RAG conocido y verificar recuperación con consultas controladas y respuesta sustentada, sin usar fallback como prueba.
+6. Revisar y autorizar por separado la aplicación SQL y el despliegue de aplicación. Un push a main puede activar Vercel; no se ha autorizado en esta etapa.
+
+## Continuar desde otra computadora o en la nube
+
+El commit local conserva la preparación en esta notebook, pero no la transfiere a GitHub. Transferir la rama o un bundle y verificar su recepción antes de asumir que el agente remoto tiene estos cambios. La carpeta temporal local tampoco queda disponible al cerrar la notebook.
+
+Los cambios móviles y de interfaz que ya estaban sin commit se preservaron aparte del commit de seguridad. No eliminar el checkout ni descartar modificaciones al retomar.

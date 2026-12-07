@@ -244,7 +244,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
     try {
       const q = searchTerm !== undefined ? searchTerm : ragSearch;
       const url = q.trim() ? `/api/knowledge?search=${encodeURIComponent(q.trim())}` : "/api/knowledge";
-      const response = await fetch(url, { cache: "no-store" });
+      const response = await fetch(url, { cache: "no-store", headers: { "x-content-token": token } });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error ?? "No se pudo leer el corpus RAG.");
       setRagDocs(Array.isArray(data.items) ? data.items : []);

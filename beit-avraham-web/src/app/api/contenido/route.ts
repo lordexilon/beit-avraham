@@ -1,3 +1,4 @@
+import { privateSupabaseEndpoint } from "../../../lib/supabaseServer";
 import { authorizeContentWrite } from "../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders, type ContentItem } from "../../../lib/content/store";
 import { validatePayload } from "../../../lib/content/validate";
@@ -58,11 +59,11 @@ function getFallbackContentItems(): ContentItem[] {
   ];
 }
 
-function endpoint(): { url: string; key: string } | null {
-  const url = process.env.SCA_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SCA_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  return { url: url.replace(/\/$/, ""), key };
+const endpoint = privateSupabaseEndpoint;
+function publicEndpoint() {
+ const url = process.env.SCA_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
+ const key = process.env.SCA_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+ return url && key ? { url: (url.endsWith("/") ? url.slice(0, -1) : url), key } : null;
 }
 
 function authorize(request: Request) {
@@ -79,11 +80,13 @@ export async function GET(request: Request) {
     return Response.json({ error: "kind debe ser shiur, fuente, podcast, usuario o landing." }, { status: 400 });
   }
   const auth = authorize(request);
+  if (kind === "usuario" && !auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
+  if (auth.ok && !endpoint()) return Response.json({ error: "Conexión privada no configurada." }, { status: 503 });
   // Aplicar la misma selección al resultado remoto y a todas las rutas de respaldo.
   const selectItems = (items: ContentItem[]) => items.filter(item =>
     (kind === null || item.kind === kind) && (auth.ok || item.kind !== "usuario")
   );
-  const target = endpoint();
+  const target = auth.ok ? endpoint() : publicEndpoint();
   if (!target) {
     const rawItems = getFallbackContentItems();
     const items = selectItems(rawItems);

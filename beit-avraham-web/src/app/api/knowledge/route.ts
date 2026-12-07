@@ -1,3 +1,4 @@
+import { privateSupabaseEndpoint } from "../../../lib/supabaseServer";
 import { authorizeContentWrite } from "../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders } from "../../../lib/content/store";
 import { generateEmbedding } from "../../../lib/halajicRetrieval";
@@ -11,18 +12,15 @@ import { generateEmbedding } from "../../../lib/halajicRetrieval";
  * de 768 dimensiones para indexación vectorial HNSW.
  */
 
-function endpoint(): { url: string; key: string } | null {
-  const url = process.env.SCA_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SCA_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  return { url: url.replace(/\/$/, ""), key };
-}
+const endpoint = privateSupabaseEndpoint;
 
 function text(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
 export async function GET(request: Request) {
+ const auth = authorizeContentWrite(request);
+ if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
   const target = endpoint();
   if (!target) return Response.json({ items: [], fallback: true, notice: "Matrix sin configurar." });
 

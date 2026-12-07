@@ -1,3 +1,4 @@
+import { privateSupabaseEndpoint } from "./supabaseServer";
 import crypto from "node:crypto";
 
 /**
@@ -138,8 +139,9 @@ export async function matchHalajicSourcesHybrid(
   threshold: number = 0.005,
   fallbackDocuments: KnowledgeDocument[] = []
 ): Promise<HybridMatchedSource[]> {
-  const supabaseUrl = process.env.SCA_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:44321";
-  const supabaseKey = process.env.SCA_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+  const target = privateSupabaseEndpoint();
+  const supabaseUrl = target?.url;
+  const supabaseKey = target?.key;
 
   if (supabaseUrl && supabaseKey) {
     const queryEmbedding = generateEmbedding(query);
@@ -221,8 +223,9 @@ export async function matchHalajicSources(
   }
 
   // Fallback tradicional si no hubo resultados híbridos
-  const supabaseUrl = process.env.SCA_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:44321";
-  const supabaseKey = process.env.SCA_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+  const target = privateSupabaseEndpoint();
+  const supabaseUrl = target?.url;
+  const supabaseKey = target?.key;
   if (!supabaseUrl || !supabaseKey) return [];
 
   const queryEmbedding = generateEmbedding(query);

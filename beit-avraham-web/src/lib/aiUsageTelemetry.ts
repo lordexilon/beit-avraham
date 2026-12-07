@@ -1,3 +1,4 @@
+import { privateSupabaseEndpoint } from "./supabaseServer";
 /**
  * 💰 Telemetría de Uso IA y Costos Financieros (Unit Economics)
  * Nodo N41 - SCA Sprint 5: Motor RAG y Bedrock
@@ -121,8 +122,9 @@ export async function trackAIUsage(
     occurredAt: new Date().toISOString()
   };
 
-  const supabaseUrl = process.env.SCA_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:44321";
-  const supabaseKey = process.env.SCA_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+  const target = privateSupabaseEndpoint();
+  const supabaseUrl = target?.url;
+  const supabaseKey = target?.key;
 
   if (supabaseUrl && supabaseKey) {
     try {

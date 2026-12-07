@@ -1,13 +1,9 @@
+import { privateSupabaseEndpoint } from "../../../../lib/supabaseServer";
 import { authorizeContentWrite } from "../../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders } from "../../../../lib/content/store";
 import { generateEmbedding } from "../../../../lib/halajicRetrieval";
 
-function endpoint(): { url: string; key: string } | null {
-  const url = process.env.SCA_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SCA_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  return { url: url.replace(/\/$/, ""), key };
-}
+const endpoint = privateSupabaseEndpoint;
 
 export async function POST(request: Request) {
   const auth = authorizeContentWrite(request);

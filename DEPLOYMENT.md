@@ -62,9 +62,10 @@ Si aún no has vinculado tu repositorio remoto en GitHub:
    | `XAI_API_KEY` | Tu API Key de xAI (`xai-...`) | **Sí** (para el chat Javrutá con Grok) |
    | `NEXT_PUBLIC_SUPABASE_URL` | URL de tu instancia de Supabase | Opcional / Recomendado |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave anónima pública de Supabase | Opcional / Recomendado |
-   | `SCA_SUPABASE_URL` | URL de conexión server-side Supabase | Opcional |
-   | `SCA_SUPABASE_ANON_KEY` | Clave anónima server-side Supabase | Opcional |
-   | `CONTENT_ADMIN_TOKEN` | Token para acceso al panel de administración | Opcional (por defecto: `admin123`) |
+   | `SCA_SUPABASE_URL` | URL de la instancia Supabase que contiene Beit Avraham; no uses otro proyecto | **Sí** (para Matrix) |
+   | `SCA_SUPABASE_ANON_KEY` | Clave anónima usada únicamente para lecturas públicas | Opcional / Recomendado |
+   | `SCA_SUPABASE_SERVICE_ROLE_KEY` | Clave `service_role` exclusiva del servidor; nunca uses el prefijo `NEXT_PUBLIC_` | **Sí** (ABM, corpus y telemetría) |
+   | `CONTENT_ADMIN_TOKEN` | Token largo y aleatorio para acceso al panel de administración | **Sí** (sin él el ABM queda deshabilitado) |
 
 6. Haz clic en **"Deploy"**.
 7. En unos 60-90 segundos, Vercel generará tu URL pública (ejemplo: `https://beit-avraham.vercel.app`).

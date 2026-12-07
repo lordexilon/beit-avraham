@@ -1,17 +1,17 @@
+import { authorizeContentWrite } from "../../../../lib/content/auth";
+import { privateSupabaseEndpoint } from "../../../../lib/supabaseServer";
 import { SHIURIM_CATALOG } from "../../../../data/shiurim";
 import { type PodcastEpisode } from "../../../../data/podcast";
 import { generateTwoVoiceScript } from "../../../../lib/podcast/aiSummaryScript";
 import { synthesizePodcastSummary } from "../../../../lib/podcast/ttsEngine";
 import { CONTENT_PROJECT, contentHeaders, listShiurim } from "../../../../lib/content/store";
 
-function endpoint(): { url: string; key: string } | null {
-  const url = process.env.SCA_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SCA_SUPABASE_ANON_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  return { url: url.replace(/\/$/, ""), key };
-}
+const endpoint = privateSupabaseEndpoint;
 
 export async function POST(request: Request) {
+ const auth = authorizeContentWrite(request);
+ if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
+ if (!endpoint()) return Response.json({ error: "Conexión privada no configurada." }, { status: 503 });
   const body = await request.json().catch(() => ({}));
   const shiurId = body?.shiurId || "shabat-01";
 
@@ -78,13 +78,6 @@ export async function POST(request: Request) {
   });
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const shiurId = searchParams.get("shiurId") || "shabat-01";
-
-  return POST(new Request(request.url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ shiurId })
-  }));
+export async function GET() {
+ return Response.json({ error: "Usa POST con autorización administrativa." }, { status: 405, headers: { Allow: "POST" } });
 }
