@@ -99,17 +99,19 @@ export default function StudyWorkspace({
     };
   }, [alefatoFullscreen]);
 
+  useEffect(() => {
+    let active = true;
+    const restore = () => { void fetch("/api/auth/session",{cache:"no-store"}).then(async r => r.ok ? (await r.json()).user : null).then(user => {if(active) setCurrentUser(user);}).catch(()=>{if(active) setCurrentUser(null);}); };
+    restore(); window.addEventListener("focus",restore);
+    return () => {active=false;window.removeEventListener("focus",restore);};
+  }, []);
+
   // Persistencia y restauración de estado: sección, shiur, pasaje, notas y configuración al refrescar la página
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    // 1. Restaurar usuario activo
-    const storedUser = localStorage.getItem("beit_avraham_active_user");
-    if (storedUser) {
-      try {
-        setCurrentUser(JSON.parse(storedUser));
-      } catch {}
-    }
+    // Profiles are restored only from the verified HttpOnly server session.
+    localStorage.removeItem("beit_avraham_active_user");
 
     // 2. Restaurar configuraciones de landing y barra lateral
     const storedLanding = localStorage.getItem("beit_avraham_landing_settings");
@@ -217,10 +219,12 @@ export default function StudyWorkspace({
 
   function handleLogin(u: UserProfile) {
     setCurrentUser(u);
-    localStorage.setItem("beit_avraham_active_user", JSON.stringify(u));
+
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    const response = await fetch("/api/auth/logout", {method:"POST"}).catch(()=>null);
+    if (!response?.ok) { alert("No se pudo cerrar la sesión. Inténtalo de nuevo."); return; }
     setCurrentUser(null);
     localStorage.removeItem("beit_avraham_active_user");
     if (section === "admin" || section === "users" || section === "history" || section === "progress") {
@@ -820,13 +824,13 @@ export default function StudyWorkspace({
         )}
 
         {section === "listen" && (
-          <ListenSection onOpenInFolio={openShiurInFolio} initialEpisodeId={initialEpisodeId} />
+          <ListenSection userRole={currentUser?.role ?? null} onOpenInFolio={openShiurInFolio} initialEpisodeId={initialEpisodeId} />
         )}
 
         {section === "admin" && (
           <section className="admin-view" aria-labelledby="admin-heading">
             {currentUser && (currentUser.role === "admin" || currentUser.role === "docente") ? (
-              <ContentAdmin onSaveLandingSettings={(newSettings) => setLandingSettings(newSettings)} />
+              <ContentAdmin userRole={currentUser?.role ?? null} onSaveLandingSettings={(newSettings) => setLandingSettings(newSettings)} />
             ) : (
               <div style={{
                 maxWidth: "480px",
@@ -1300,7 +1304,6 @@ export default function StudyWorkspace({
         isOpen={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
         onLogin={handleLogin}
-        availableUsers={users}
       />
     </div>
   );

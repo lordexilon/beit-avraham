@@ -65,7 +65,6 @@ Si aún no has vinculado tu repositorio remoto en GitHub:
    | `SCA_SUPABASE_URL` | URL de la instancia Supabase que contiene Beit Avraham; no uses otro proyecto | **Sí** (para Matrix) |
    | `SCA_SUPABASE_ANON_KEY` | Clave anónima usada únicamente para lecturas públicas | Opcional / Recomendado |
    | `SCA_SUPABASE_SERVICE_ROLE_KEY` | Clave `service_role` exclusiva del servidor; nunca uses el prefijo `NEXT_PUBLIC_` | **Sí** (ABM, corpus y telemetría) |
-   | `CONTENT_ADMIN_TOKEN` | Token largo y aleatorio para acceso al panel de administración | **Sí** (sin él el ABM queda deshabilitado) |
 
 6. Haz clic en **"Deploy"**.
 7. En unos 60-90 segundos, Vercel generará tu URL pública (ejemplo: `https://beit-avraham.vercel.app`).
@@ -96,3 +95,7 @@ git commit -m "mejora: actualizacion..."
 git push origin main
 ```
 Vercel compilará y actualizará el sitio automáticamente en tiempo real.
+
+## Sesiones y roles
+
+Antes de publicar la versión con login real, seguir `database/AUTH_Y_ROLES.md`: SQL privado, cuentas Auth y vínculos explícitos a los perfiles existentes. El token compartido ya no autoriza operaciones. No ejecutar el instalador histórico completo para habilitar el login.

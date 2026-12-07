@@ -19,7 +19,7 @@ function text(value: unknown): value is string {
 }
 
 export async function GET(request: Request) {
- const auth = authorizeContentWrite(request);
+ const auth = await authorizeContentWrite(request, "knowledge");
  if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
   const target = endpoint();
   if (!target) return Response.json({ items: [], fallback: true, notice: "Matrix sin configurar." });
@@ -76,7 +76,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = authorizeContentWrite(request);
+  const auth = await authorizeContentWrite(request, "knowledge");
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const target = endpoint();
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const auth = authorizeContentWrite(request);
+  const auth = await authorizeContentWrite(request, "knowledge");
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const target = endpoint();
@@ -216,7 +216,7 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const auth = authorizeContentWrite(request);
+  const auth = await authorizeContentWrite(request, "knowledge");
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const target = endpoint();

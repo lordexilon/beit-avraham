@@ -132,11 +132,11 @@ function emptyRagDoc(): EditableKnowledgeDoc {
 }
 
 interface ContentAdminProps {
+  userRole?: "admin" | "docente" | "estudiante" | null;
   onSaveLandingSettings?: (newSettings: LandingSettings) => void;
 }
 
-export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProps = {}) {
-  const [token, setToken] = useState("");
+export default function ContentAdmin({ userRole = null, onSaveLandingSettings }: ContentAdminProps = {}) {
   const [items, setItems] = useState<ContentItem[]>([]);
   const [kind, setKind] = useState<Kind>("shiur");
   const [selected, setSelected] = useState<ContentItem | null>(null);
@@ -165,8 +165,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
   const [importingTranscript, setImportingTranscript] = useState(false);
 
   useEffect(() => {
-    const stored = sessionStorage.getItem("content-token");
-    if (stored) setToken(stored);
+    sessionStorage.removeItem("content-token");
 
     if (typeof window !== "undefined") {
       const storedLanding = localStorage.getItem("beit_avraham_landing_settings");
@@ -179,10 +178,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
   }, []);
 
   async function saveLandingSettings() {
-    if (!token) {
-      setMessage({ tone: "error", text: "Ingresa el token de administración para guardar la portada." });
-      return;
-    }
+    if (userRole !== "admin") { setMessage({tone:"error",text:"Solo administración puede modificar la portada."}); return; }
 
     try {
       setBusy(true);
@@ -190,7 +186,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-content-token": token
+
         },
         body: JSON.stringify({
           kind: "landing",
@@ -231,7 +227,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
         setMessage({
           tone: "info",
           text: data.unseeded
-            ? "Mostrando catálogo compilado base. La base de datos Supabase aún no fue sembrada. Pulsa 'Sembrar catálogo compilado' con tu token para sincronizar."
+            ? "Mostrando catálogo compilado base. La base de datos Supabase aún no fue sembrada. Pulsa 'Sembrar catálogo compilado' con tu sesión para sincronizar."
             : "Mostrando catálogo compilado base. La tabla en Supabase no está disponible aún. Puedes explorar o editar localmente."
         });
       }
@@ -244,7 +240,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
     try {
       const q = searchTerm !== undefined ? searchTerm : ragSearch;
       const url = q.trim() ? `/api/knowledge?search=${encodeURIComponent(q.trim())}` : "/api/knowledge";
-      const response = await fetch(url, { cache: "no-store", headers: { "x-content-token": token } });
+      const response = await fetch(url, { cache: "no-store", headers: {  } });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error ?? "No se pudo leer el corpus RAG.");
       setRagDocs(Array.isArray(data.items) ? data.items : []);
@@ -253,10 +249,6 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
     }
   }
 
-  function rememberToken(value: string) {
-    setToken(value);
-    sessionStorage.setItem("content-token", value);
-  }
 
   function select(item: ContentItem) {
     setSelected(item);
@@ -304,10 +296,6 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
   }
 
   async function save() {
-    if (!token) {
-      setMessage({ tone: "error", text: "Pegá el token de administración antes de guardar." });
-      return;
-    }
 
     if (kind === "rag") {
       await saveRag();
@@ -323,7 +311,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
         : { kind, payload: payload() };
       const response = await fetch("/api/contenido", {
         method,
-        headers: { "Content-Type": "application/json", "x-content-token": token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
       });
       const data = await response.json();
@@ -349,7 +337,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
 
       const response = await fetch("/api/knowledge", {
         method,
-        headers: { "Content-Type": "application/json", "x-content-token": token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
       });
 
@@ -379,7 +367,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
     try {
       const response = await fetch(`/api/contenido?id=${encodeURIComponent(selected.id)}`, {
         method: "DELETE",
-        headers: { "x-content-token": token }
+        headers: {  }
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error ?? "No se pudo borrar.");
@@ -402,7 +390,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
     try {
       const response = await fetch(`/api/knowledge?id=${encodeURIComponent(String(selectedRag.id))}`, {
         method: "DELETE",
-        headers: { "x-content-token": token }
+        headers: {  }
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error ?? "No se pudo borrar.");
@@ -418,17 +406,13 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
   }
 
   async function reindexAll() {
-    if (!token) {
-      setMessage({ tone: "error", text: "Pegá el token de administración antes de reindexar." });
-      return;
-    }
     if (!confirm("¿Reindexar todos los documentos de knowledge_base calculando embeddings de 768d?")) return;
     setBusy(true);
     setMessage({ tone: "info", text: "Reindexando corpus RAG completo en Matrix…" });
     try {
       const response = await fetch("/api/knowledge/reindex", {
         method: "POST",
-        headers: { "x-content-token": token }
+        headers: {  }
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error ?? "Error al reindexar.");
@@ -448,7 +432,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
     try {
       const response = await fetch("/api/contenido/seed", {
         method: "POST",
-        headers: { "x-content-token": token }
+        headers: {  }
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error ?? "No se pudo sembrar.");
@@ -475,10 +459,6 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
 
   async function importTranscript(options?: { urlOnly?: boolean }) {
     const urlOnly = options?.urlOnly === true;
-    if (!token) {
-      setMessage({ tone: "error", text: "Ingresa el token de administración para procesar la transcripción." });
-      return;
-    }
     const raw = urlOnly ? "" : transcriptRaw;
     const videoUrl = (shiur.videoUrl ?? "").trim();
     if (!raw.trim() && !videoUrl) {
@@ -494,7 +474,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-content-token": token
+
         },
         body: JSON.stringify({
           rawTranscript: raw,
@@ -587,14 +567,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
           >
             📖 Tutorial interactivo ↗
           </a>
-          <label htmlFor="token-input">Token de escritura</label>
-          <input
-            id="token-input"
-            type="password"
-            placeholder="Pegá el token acá"
-            value={token}
-            onChange={e => rememberToken(e.target.value)}
-          />
+          <p>Acceso mediante sesión verificada.</p>
         </div>
       </header>
 
@@ -630,12 +603,12 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
           >
             Corpus RAG ({ragDocs.length})
           </button>
-          <button
+          {userRole === "admin" && <button
             className={kind === "landing" ? "selected" : ""}
             onClick={() => setKind("landing")}
           >
             🏠 Configuración Landing
-          </button>
+          </button>}
         </div>
         <div className="admin-actions">
           {kind === "landing" ? (
@@ -648,7 +621,7 @@ export default function ContentAdmin({ onSaveLandingSettings }: ContentAdminProp
               {kind === "rag" ? (
                 <button className="admin-btn" onClick={reindexAll} disabled={busy}>Reindexar Corpus RAG (768d)</button>
               ) : (
-                <button className="admin-btn" onClick={seed} disabled={busy}>Sembrar catálogo compilado</button>
+                <button className="admin-btn" onClick={seed} disabled={busy || userRole !== "admin"}>Sembrar catálogo compilado</button>
               )}
             </>
           )}

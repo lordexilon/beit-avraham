@@ -6,7 +6,7 @@ import { generateEmbedding } from "../../../../lib/halajicRetrieval";
 const endpoint = privateSupabaseEndpoint;
 
 export async function POST(request: Request) {
-  const auth = authorizeContentWrite(request);
+  const auth = await authorizeContentWrite(request, "knowledge");
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const target = endpoint();

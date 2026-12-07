@@ -1,5 +1,5 @@
 import { privateSupabaseEndpoint } from "../../../lib/supabaseServer";
-import { authorizeContentWrite } from "../../../lib/content/auth";
+import { authorizeContentWrite, permits, type Permission } from "../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders, type ContentItem } from "../../../lib/content/store";
 import { validatePayload } from "../../../lib/content/validate";
 import { SHIURIM_CATALOG } from "../../../data/shiurim";
@@ -10,9 +10,7 @@ import { DEFAULT_LANDING_SETTINGS } from "../../../components/LandingPage";
 /**
  * ABM del contenido editorial (shiurim y fuentes).
  *
- * Escritura protegida por un token compartido: no es autenticación de verdad,
- * es una barrera para que el endpoint no quede abierto. Antes de publicar hay
- * que reemplazarlo por sesión de usuario y permisos por rol.
+ * Escritura protegida por sesión verificada y permisos por rol en el servidor.
  *
  * Si Matrix no está configurado, la tabla aún no existe o devuelve error,
  * se retorna de inmediato el catálogo compilado en src/data/*.ts para que la
@@ -66,8 +64,19 @@ function publicEndpoint() {
  return url && key ? { url: (url.endsWith("/") ? url.slice(0, -1) : url), key } : null;
 }
 
-function authorize(request: Request) {
-  return authorizeContentWrite(request);
+function authorize(request: Request, permission: Permission = "content") {
+ return authorizeContentWrite(request, permission);
+}
+function kindPermission(kind: string): Permission {
+ return kind === "usuario" ? "users" : kind === "landing" ? "landing" : "content";
+}
+async function storedKind(id: string): Promise<string | null> {
+ const target = endpoint(); if (!target) throw Error("Private connection unavailable");
+ const query = new URLSearchParams({select:"kind",id: "eq." + id,project_name:"eq." + CONTENT_PROJECT,limit:"1"});
+ let response = await fetch(target.url + "/rest/v1/content_items?" + query,{headers:contentHeaders(target.key,"fsca"),cache:"no-store"});
+ if ([404,406].includes(response.status)) response = await fetch(target.url + "/rest/v1/content_items?" + query,{headers:contentHeaders(target.key),cache:"no-store"});
+ if (!response.ok) throw Error("Row lookup unavailable");
+ const rows = await response.json(); return Array.isArray(rows) && rows.length === 1 ? rows[0].kind : null;
 }
 
 function text(value: unknown): value is string {
@@ -79,14 +88,14 @@ export async function GET(request: Request) {
   if (kind !== null && !["shiur", "fuente", "podcast", "usuario", "landing"].includes(kind)) {
     return Response.json({ error: "kind debe ser shiur, fuente, podcast, usuario o landing." }, { status: 400 });
   }
-  const auth = authorize(request);
+  const auth = await authorize(request, kind === "usuario" ? "users" : "content");
   if (kind === "usuario" && !auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
-  if (auth.ok && !endpoint()) return Response.json({ error: "Conexión privada no configurada." }, { status: 503 });
+  if (kind === "usuario" && !endpoint()) return Response.json({ error: "Conexión privada no configurada." }, { status: 503 });
   // Aplicar la misma selección al resultado remoto y a todas las rutas de respaldo.
   const selectItems = (items: ContentItem[]) => items.filter(item =>
-    (kind === null || item.kind === kind) && (auth.ok || item.kind !== "usuario")
+    (kind === null || item.kind === kind) && (item.kind !== "usuario" || (kind === "usuario" && auth.ok))
   );
-  const target = auth.ok ? endpoint() : publicEndpoint();
+  const target = kind === "usuario" ? endpoint() : publicEndpoint();
   if (!target) {
     const rawItems = getFallbackContentItems();
     const items = selectItems(rawItems);
@@ -152,7 +161,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = authorize(request);
+  const auth = await authorize(request);
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const target = endpoint();
@@ -162,6 +171,7 @@ export async function POST(request: Request) {
   if (!body || typeof body !== "object") return Response.json({ error: "Cuerpo inválido." }, { status: 400 });
 
   const { kind, payload } = body as { kind?: string; payload?: unknown };
+  if (!permits(auth.user, kindPermission(String(kind)))) return Response.json({ error: "No tienes permiso para este contenido." }, { status: 403 });
   const problem = validatePayload(String(kind), payload);
   if (problem) return Response.json({ error: problem }, { status: 400 });
 
@@ -192,7 +202,7 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const auth = authorize(request);
+  const auth = await authorize(request);
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const target = endpoint();
@@ -202,18 +212,23 @@ export async function PUT(request: Request) {
   const { id, kind, payload } = (body ?? {}) as { id?: string; kind?: string; payload?: unknown };
   if (!text(id)) return Response.json({ error: "Falta el id de la fila." }, { status: 400 });
 
+  let actualKind: string | null;
+  try { actualKind = await storedKind(id); } catch { return Response.json({error:"No se pudo verificar el contenido."},{status:503}); }
+  if (!actualKind) return Response.json({error:"Contenido no encontrado."},{status:404});
+  if (kind !== actualKind) return Response.json({error:"El tipo de contenido no coincide."},{status:400});
+  if (!permits(auth.user, kindPermission(actualKind))) return Response.json({error:"No tienes permiso para este contenido."},{status:403});
   const problem = validatePayload(String(kind), payload);
   if (problem) return Response.json({ error: problem }, { status: 400 });
 
   try {
-    let response = await fetch(`${target.url}/rest/v1/content_items?id=eq.${encodeURIComponent(id)}`, {
+    let response = await fetch(`${target.url}/rest/v1/content_items?project_name=eq.${encodeURIComponent(CONTENT_PROJECT)}&id=eq.${encodeURIComponent(id)}`, {
       method: "PATCH",
       headers: { ...contentHeaders(target.key, "fsca"), Prefer: "return=representation" },
       body: JSON.stringify({ payload, slug: (payload as { id: string }).id }),
       signal: AbortSignal.timeout(5000)
     });
     if (response.status === 406 || response.status === 404) {
-      response = await fetch(`${target.url}/rest/v1/content_items?id=eq.${encodeURIComponent(id)}`, {
+      response = await fetch(`${target.url}/rest/v1/content_items?project_name=eq.${encodeURIComponent(CONTENT_PROJECT)}&id=eq.${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: { ...contentHeaders(target.key), Prefer: "return=representation" },
         body: JSON.stringify({ payload, slug: (payload as { id: string }).id }),
@@ -232,7 +247,7 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const auth = authorize(request);
+  const auth = await authorize(request);
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const target = endpoint();
@@ -242,13 +257,16 @@ export async function DELETE(request: Request) {
   if (!text(id)) return Response.json({ error: "Falta el parámetro id." }, { status: 400 });
 
   try {
-    let response = await fetch(`${target.url}/rest/v1/content_items?id=eq.${encodeURIComponent(id)}`, {
+    const actualKind = await storedKind(id);
+    if (!actualKind) return Response.json({error:"Contenido no encontrado."},{status:404});
+    if (!permits(auth.user, kindPermission(actualKind))) return Response.json({error:"No tienes permiso para este contenido."},{status:403});
+    let response = await fetch(`${target.url}/rest/v1/content_items?project_name=eq.${encodeURIComponent(CONTENT_PROJECT)}&id=eq.${encodeURIComponent(id)}`, {
       method: "DELETE",
       headers: { ...contentHeaders(target.key, "fsca"), Prefer: "return=representation" },
       signal: AbortSignal.timeout(5000)
     });
     if (response.status === 406 || response.status === 404) {
-      response = await fetch(`${target.url}/rest/v1/content_items?id=eq.${encodeURIComponent(id)}`, {
+      response = await fetch(`${target.url}/rest/v1/content_items?project_name=eq.${encodeURIComponent(CONTENT_PROJECT)}&id=eq.${encodeURIComponent(id)}`, {
         method: "DELETE",
         headers: { ...contentHeaders(target.key), Prefer: "return=representation" },
         signal: AbortSignal.timeout(5000)

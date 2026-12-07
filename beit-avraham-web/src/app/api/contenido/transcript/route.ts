@@ -148,7 +148,7 @@ async function refinePassagesWithAI(
 }
 
 export async function POST(request: Request) {
-  const auth = authorizeContentWrite(request);
+  const auth = await authorizeContentWrite(request, "content");
   if (!auth.ok) {
     return Response.json({ error: auth.error }, { status: auth.status });
   }

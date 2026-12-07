@@ -20,7 +20,7 @@ function load(configured, fetchImpl) {
         privateSupabaseEndpoint: () => configured ? { url: 'https://matrix.test', key: 'private-key' } : null
       };
       if (id.endsWith('/auth')) return {
-        authorizeContentWrite: request => request.headers.get('x-content-token') === 'allowed'
+        authorizeContentWrite: request => request.headers.get('cookie') === 'test-session=allowed'
           ? { ok: true }
           : { ok: false, status: 401, error: 'Token de administración inválido.' }
       };
@@ -38,7 +38,7 @@ function load(configured, fetchImpl) {
   return {
     calls,
     async get(query = '', authorized = false) {
-      const response = await context.exports.GET(new Request('https://app.test/api/contenido' + query, { headers: authorized ? { 'x-content-token': 'allowed' } : {} }));
+      const response = await context.exports.GET(new Request('https://app.test/api/contenido' + query, { headers: authorized ? { cookie: 'test-session=allowed' } : {} }));
       return { status: response.status, body: await response.json() };
     }
   };

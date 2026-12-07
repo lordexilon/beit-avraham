@@ -13,12 +13,13 @@ import {
 const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
 interface ListenSectionProps {
+  userRole?: "admin" | "docente" | "estudiante" | null;
   onOpenInFolio?: (shiurId: string) => void;
   /** Episodio que se abre al entrar por un enlace del feed (#ep-<shiurId>). */
   initialEpisodeId?: string | null;
 }
 
-export default function ListenSection({ onOpenInFolio, initialEpisodeId }: ListenSectionProps) {
+export default function ListenSection({ userRole = null, onOpenInFolio, initialEpisodeId }: ListenSectionProps) {
   const series: PodcastSeries = PODCAST_SERIES[0];
 
   const [episodesList, setEpisodesList] = useState<PodcastEpisode[]>([]);
@@ -72,7 +73,10 @@ export default function ListenSection({ onOpenInFolio, initialEpisodeId }: Liste
 
   const publicables = episodesList.filter(ep => ep.feedReady).length;
 
+  const canGenerate = userRole === "admin" || userRole === "docente";
+
   async function handleGenerateAiSummary() {
+    if (!canGenerate) return;
     if (!selectedShiurForAi) return;
     setGeneratingAi(true);
     try {
@@ -401,11 +405,12 @@ export default function ListenSection({ onOpenInFolio, initialEpisodeId }: Liste
               Genera automáticamente un episodio de podcast en formato <em>Javrutá</em> (diálogo entre Rabino y estudiante),
               con guion de 4 momentos didácticos, síntesis TTS y caché de audio.
             </p>
+            {!canGenerate && <p>La generación de podcasts requiere una sesión de docente o administrador.</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
               <select
                 value={selectedShiurForAi}
                 onChange={e => setSelectedShiurForAi(e.target.value)}
-                disabled={generatingAi || !selectedShiurForAi}
+                disabled={!canGenerate || generatingAi || !selectedShiurForAi}
                 style={{
                   flex: "1 1 240px",
                   padding: "0.55rem 0.75rem",
@@ -424,7 +429,7 @@ export default function ListenSection({ onOpenInFolio, initialEpisodeId }: Liste
               <button
                 className="primary-button"
                 onClick={handleGenerateAiSummary}
-                disabled={generatingAi || !selectedShiurForAi}
+                disabled={!canGenerate || generatingAi || !selectedShiurForAi}
                 style={{
                   padding: "0.55rem 1.1rem",
                   fontSize: "0.85rem",

@@ -5,18 +5,18 @@ const vm = require('node:vm');
 const ts = require('../beit-avraham-web/node_modules/typescript');
 
 // Ejecuta los handlers reales con hooks y transporte aislados, sin acceder a Matrix.
-function mount(name, token, fetchImpl, storageFailure = false) {
+function mount(name, role, fetchImpl, storageFailure = false) {
   const writes = [], messages = [], published = [], effects = [];
   let hook = 0;
   const source = fs.readFileSync(path.join(__dirname, '../beit-avraham-web/src/components', name + '.tsx'), 'utf8');
   const marker = name === 'ContentAdmin' ? '  async function saveLandingSettings()' : '  async function reload(';
-  const handlers = name === 'ContentAdmin' ? '{ saveLandingSettings }' : '{ reload, rememberToken }';
+  const handlers = name === 'ContentAdmin' ? '{ saveLandingSettings }' : '{ reload }';
   const instrumented = source.replace(marker, `  globalThis.handlers = ${handlers};\n${marker}`);
   assert.notEqual(instrumented, source);
   const react = {
     useState(initial) {
       const index = hook++;
-      const value = index === 0 ? token : typeof initial === 'function' ? initial() : initial;
+      const value = typeof initial === 'function' ? initial() : initial;
       return [value, next => messages.push({ index, next })];
     },
     useRef: value => ({ current: value }),
@@ -26,7 +26,7 @@ function mount(name, token, fetchImpl, storageFailure = false) {
     exports: {}, console,
     fetch: fetchImpl,
     localStorage: { getItem: () => null, setItem: (...args) => { if (storageFailure) throw Error('storage denied'); writes.push(args); } },
-    sessionStorage: { getItem: () => token, setItem: () => {} },
+    sessionStorage: { removeItem: () => {}, setItem: () => {} },
     require(id) {
       if (id === 'react') return react;
       if (id === 'react/jsx-runtime') return { jsx: () => null, jsxs: () => null };
@@ -35,16 +35,16 @@ function mount(name, token, fetchImpl, storageFailure = false) {
     }
   };
   vm.runInNewContext(ts.transpileModule(instrumented, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 } }).outputText, context);
-  context.exports.default({ onSaveLandingSettings: settings => published.push(settings) });
+  context.exports.default({ userRole: role, onSaveLandingSettings: settings => published.push(settings) });
   return { context, writes, messages, published, effects };
 }
 
 async function run() {
   let calls = 0;
   for (const failure of ['http', 'network']) {
-    const app = mount('ContentAdmin', 'test-token', async (_url, options) => {
+    const app = mount('ContentAdmin', 'admin', async (_url, options) => {
       calls++;
-      assert.equal(options.headers['x-content-token'], 'test-token');
+      assert.equal(options.headers?.['x-content-token'], undefined);
       if (failure === 'network') throw Error('offline');
       return { ok: false, json: async () => ({ error: 'Token inválido' }) };
     });
@@ -53,29 +53,22 @@ async function run() {
     assert.equal(app.writes.length, 0);
     assert(app.messages.some(m => m.next?.tone === 'error'));
   }
-  const missing = mount('ContentAdmin', '', async () => { throw Error('Must not fetch'); });
+  const missing = mount('ContentAdmin', 'docente', async () => { throw Error('Must not fetch'); });
   await missing.context.handlers.saveLandingSettings();
   assert.equal(missing.published.length, 0);
   for (const storageFailure of [false, true]) {
-    const app = mount('ContentAdmin', 'test-token', async () => ({ ok: true, json: async () => ({ item: {} }) }), storageFailure);
+    const app = mount('ContentAdmin', 'admin', async () => ({ ok: true, json: async () => ({ item: {} }) }), storageFailure);
     await app.context.handlers.saveLandingSettings();
     assert.equal(app.published.length, 1);
     assert(app.messages.some(m => m.next?.tone === (storageFailure ? 'info' : 'ok')));
   }
-  const users = mount('UserAdmin', 'remembered-token', async (_url, options) => {
-    assert.equal(options.headers['x-content-token'], 'remembered-token');
+  const users = mount('UserAdmin', 'admin', async (_url, options) => {
+    assert.equal(options.headers?.['x-content-token'], undefined);
     return { ok: true, json: async () => ({ items: [{ kind: 'usuario', payload: { id: 'student' } }, { kind: 'shiur' }] }) };
   });
   await users.context.handlers.reload();
   assert(users.messages.some(m => Array.isArray(m.next) && m.next.length === 1 && m.next[0].kind === 'usuario'));
-  let resolve;
-  const race = mount('UserAdmin', 'old-token', () => new Promise(done => { resolve = done; }));
-  const pending = race.context.handlers.reload();
-  race.context.handlers.rememberToken('new-token');
-  resolve({ ok: true, json: async () => ({ items: [{ kind: 'usuario' }] }) });
-  await pending;
-  assert(!race.messages.some(m => Array.isArray(m.next) && m.next.length));
   assert.equal(calls, 2);
-  console.log('PASS: portada (éxito, HTTP, red, token ausente, storage) y usuarios (header, filtro, respuesta obsoleta).');
+  console.log('PASS: portada (éxito, HTTP, red, docente sin permiso, storage) y usuarios (sesión sin token, filtro).');
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

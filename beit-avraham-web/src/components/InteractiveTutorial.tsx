@@ -41,15 +41,9 @@ export default function InteractiveTutorial({
 
   useEffect(() => {
     if (userRole !== undefined || typeof window === "undefined") return;
-    try {
-      const savedUser = localStorage.getItem("beit_avraham_active_user");
-      if (savedUser) {
-        const parsed = JSON.parse(savedUser) as { role?: unknown };
-        if (isValidRole(parsed?.role)) {
-          setDetectedStandaloneRole(parsed.role);
-        }
-      }
-    } catch {}
+    let active = true;
+    void fetch("/api/auth/session",{cache:"no-store"}).then(async r=>r.ok ? (await r.json()).user : null).then(user=>{if(active) setDetectedStandaloneRole(isValidRole(user?.role) ? user.role : null);}).catch(()=>{if(active) setDetectedStandaloneRole(null);});
+    return ()=>{active=false;};
   }, [userRole]);
 
   const effectiveUserRole: TutorialRoleId | null = userRole !== undefined ? userRole : detectedStandaloneRole;

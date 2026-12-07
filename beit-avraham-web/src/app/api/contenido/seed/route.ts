@@ -17,7 +17,7 @@ import { validatePayload } from "../../../../lib/content/validate";
 const endpoint = privateSupabaseEndpoint;
 
 export async function POST(request: Request) {
-  const auth = authorizeContentWrite(request);
+  const auth = await authorizeContentWrite(request, "seed");
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const target = endpoint();
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     const data = await response.json();
     if (!response.ok) {
       return Response.json({
-        error: "No se pudo sembrar en Supabase. Si aún no creaste la tabla, ejecuta supabase_cloud_schema.sql en el SQL Editor de Supabase.",
+        error: "No se pudo sembrar el catálogo. Revisa la configuración privada y las migraciones aprobadas.",
         detail: data
       }, { status: 502 });
     }

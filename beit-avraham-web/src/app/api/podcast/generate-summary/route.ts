@@ -9,7 +9,7 @@ import { CONTENT_PROJECT, contentHeaders, listShiurim } from "../../../../lib/co
 const endpoint = privateSupabaseEndpoint;
 
 export async function POST(request: Request) {
- const auth = authorizeContentWrite(request);
+ const auth = await authorizeContentWrite(request, "podcast");
  if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
  if (!endpoint()) return Response.json({ error: "Conexión privada no configurada." }, { status: 503 });
   const body = await request.json().catch(() => ({}));

@@ -7,32 +7,27 @@ interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   onLogin: (user: UserProfile) => void;
-  availableUsers: UserProfile[];
+
 }
 
-export default function LoginModal({ isOpen, onClose, onLogin, availableUsers }: LoginModalProps) {
+export default function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const [busy, setBusy] = useState(false);
+
   if (!isOpen) return null;
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-
-    const found = availableUsers.find(
-      u => u.email.toLowerCase() === email.trim().toLowerCase()
-    );
-
-    // Mensaje genérico: no revela si el correo existe ni el estado de la cuenta.
-    if (!found || found.status === "inactivo") {
-      setError("No pudimos iniciar sesión con esos datos. Verifica tu correo o contacta al Rabinato.");
-      return;
-    }
-
-    onLogin(found);
-    onClose();
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault(); setError(null); setBusy(true);
+    try {
+      const response = await fetch("/api/auth/login", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),password})});
+      const data = await response.json();
+      if (!response.ok || !data.user) throw Error(data.error || "No pudimos iniciar sesión.");
+      setPassword(""); onLogin(data.user); onClose();
+    } catch(error) { setError(error instanceof Error ? error.message : "No pudimos iniciar sesión."); }
+    finally { setBusy(false); }
   }
 
   return (
@@ -120,6 +115,8 @@ export default function LoginModal({ isOpen, onClose, onLogin, availableUsers }:
             </label>
             <input
               type="password"
+              required
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={e => setPassword(e.target.value)}
@@ -136,6 +133,7 @@ export default function LoginModal({ isOpen, onClose, onLogin, availableUsers }:
 
           <button
             type="submit"
+            disabled={busy}
             style={{
               marginTop: "8px",
               padding: "11px 16px",
@@ -148,7 +146,7 @@ export default function LoginModal({ isOpen, onClose, onLogin, availableUsers }:
               cursor: "pointer"
             }}
           >
-            Iniciar Sesión →
+            {busy ? "Verificando…" : "Iniciar Sesión →"}
           </button>
         </form>
 

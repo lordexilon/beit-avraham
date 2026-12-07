@@ -24,7 +24,6 @@ function emptyUser(): UserProfile {
 }
 
 export default function UserAdmin() {
-  const [token, setToken] = useState("");
   const [users, setUsers] = useState<ContentItem<UserProfile>[]>([]);
   const [selected, setSelected] = useState<ContentItem<UserProfile> | null>(null);
   const [user, setUser] = useState<UserProfile>(emptyUser());
@@ -35,23 +34,17 @@ export default function UserAdmin() {
   const readVersion = useRef(0);
 
   useEffect(() => {
-    const stored = sessionStorage.getItem("content-token");
-    if (stored) setToken(stored);
-    void reload(stored ?? "");
+    sessionStorage.removeItem("content-token");
+    void reload();
     return () => { readVersion.current += 1; };
   }, []);
 
-  async function reload(readToken = token) {
+  async function reload() {
     const version = ++readVersion.current;
-    if (!readToken) {
-      setUsers([]);
-      setMessage({ tone: "info", text: "Ingresa el token y pulsa Cargar usuarios para consultar los perfiles." });
-      return;
-    }
     try {
-      const response = await fetch("/api/contenido", {
+      const response = await fetch("/api/contenido?kind=usuario", {
         cache: "no-store",
-        headers: { "x-content-token": readToken }
+        headers: {  }
       });
       const data = await response.json();
       if (version !== readVersion.current) return;
@@ -65,13 +58,6 @@ export default function UserAdmin() {
     }
   }
 
-  function rememberToken(value: string) {
-    readVersion.current += 1;
-    setUsers([]);
-    setSelected(null);
-    setToken(value);
-    sessionStorage.setItem("content-token", value);
-  }
 
   function selectUser(item: ContentItem<UserProfile>) {
     setSelected(item);
@@ -86,10 +72,6 @@ export default function UserAdmin() {
   }
 
   async function save() {
-    if (!token) {
-      setMessage({ tone: "error", text: "Ingresa el token de administración para guardar cambios." });
-      return;
-    }
     setBusy(true);
     setMessage({ tone: "info", text: "Guardando usuario en Matrix…" });
     try {
@@ -100,7 +82,7 @@ export default function UserAdmin() {
 
       const response = await fetch("/api/contenido", {
         method,
-        headers: { "Content-Type": "application/json", "x-content-token": token },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
       });
 
@@ -125,7 +107,7 @@ export default function UserAdmin() {
     try {
       const response = await fetch(`/api/contenido?id=${encodeURIComponent(selected.id)}`, {
         method: "DELETE",
-        headers: { "x-content-token": token }
+        headers: {  }
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data?.error ?? "No se pudo eliminar.");
@@ -162,16 +144,8 @@ export default function UserAdmin() {
           </p>
         </div>
         <div className="admin-token">
-          <label htmlFor="user-token-input" style={{ fontSize: "10px", textTransform: "uppercase", color: "var(--muted)" }}>Token de escritura</label>
-          <input
-            id="user-token-input"
-            type="password"
-            placeholder="Pegá el token acá"
-            value={token}
-            onChange={e => rememberToken(e.target.value)}
-            style={{ padding: "8px 10px", borderRadius: "6px", border: "1px solid var(--line)" }}
-          />
-          <button type="button" className="admin-btn" disabled={busy || !token} onClick={() => { setMessage(null); void reload(); }}>
+          <p>Acceso mediante sesión de administrador.</p>
+          <button type="button" className="admin-btn" disabled={busy} onClick={() => { setMessage(null); void reload(); }}>
             Cargar usuarios
           </button>
         </div>

@@ -2,6 +2,8 @@
 
 ## Actualización tras retomar
 
+Se implementaron localmente login real, sesiones verificadas y permisos por rol, incluida generación de podcasts. Las pruebas con Supabase Auth real aislado pasaron para los tres roles conservando perfiles sintéticos al vincularlos por UUID. Véase `AUTH_Y_ROLES.md` y el borrador `beit_avraham_auth.sql`. Producción no fue modificada; falta aplicar y vincular las tres cuentas reales con autorización.
+
 La validación aislada de PostgreSQL/pgvector, el catálogo sintético sin fallback, la recuperación RAG controlada, TypeScript y el build ya pasaron. Se alineó la aplicación con el identificador existente `beit-avraham`, sin modificar datos reales. Véase `VALIDACION_AISLADA.md` para resultados y límites. Las observaciones iniciales de abajo se conservan como historial; producción, login y despliegue siguen pendientes.
 
 ## Alcance guardado
