@@ -1,5 +1,9 @@
 # Punto de continuidad — 7 de diciembre de 2026
 
+## Actualización tras retomar
+
+La validación aislada de PostgreSQL/pgvector, el catálogo sintético sin fallback, la recuperación RAG controlada, TypeScript y el build ya pasaron. Se alineó la aplicación con el identificador existente `beit-avraham`, sin modificar datos reales. Véase `VALIDACION_AISLADA.md` para resultados y límites. Las observaciones iniciales de abajo se conservan como historial; producción, login y despliegue siguen pendientes.
+
 ## Alcance guardado
 
 Preparación local para catálogo editorial público y corpus, perfiles y telemetría privados. No se aplicó SQL ni se desplegó Vercel en esta revisión. El SQL es un borrador para validar en staging; no constituye una migración de producción verificada.

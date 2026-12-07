@@ -24,7 +24,7 @@ function load(configured, fetchImpl) {
           ? { ok: true }
           : { ok: false, status: 401, error: 'Token de administración inválido.' }
       };
-      if (id.endsWith('/store')) return { CONTENT_PROJECT: 'Beit Avraham', contentHeaders: (key, schema) => ({ apikey: key, schema }) };
+      if (id.endsWith('/store')) return { CONTENT_PROJECT: 'beit-avraham', contentHeaders: (key, schema) => ({ apikey: key, schema }) };
       if (id.endsWith('/validate')) return { validatePayload: () => null };
       if (id.endsWith('/shiurim')) return { SHIURIM_CATALOG: [{ id: 'class' }] };
       if (id.endsWith('/sources')) return { HALAJIC_SOURCES_CATALOG: [{ id: 'source' }] };
@@ -67,7 +67,7 @@ async function run() {
       assert.equal(app.calls.at(-1).options.headers.apikey, 'private-key');
       assert.equal(app.calls[0].options.headers.apikey, 'public-key');
       assert.equal(new URL(app.calls[0].url).searchParams.get('kind'), 'eq.shiur');
-      assert.equal(new URL(app.calls[0].url).searchParams.get('project_name'), 'eq.Beit Avraham');
+      assert.equal(new URL(app.calls[0].url).searchParams.get('project_name'), 'eq.beit-avraham');
     }
     const before = app.calls.length;
     for (const query of ['?kind=bad', '?kind=', '?kind=podcast%26kind=usuario']) assert.equal((await app.get(query)).status, 400);

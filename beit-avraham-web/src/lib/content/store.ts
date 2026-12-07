@@ -74,7 +74,7 @@ export interface ContentItem<T = unknown> {
   updated_at?: string;
 }
 
-const PROJECT = "Beit Avraham";
+const PROJECT = "beit-avraham";
 
 function endpoint(): { url: string; key: string } | null {
   const url = process.env.SCA_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;

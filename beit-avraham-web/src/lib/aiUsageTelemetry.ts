@@ -108,7 +108,7 @@ export async function trackAIUsage(
   );
 
   const record: AIUsageRecord = {
-    projectName: "Beit Avraham",
+    projectName: "beit-avraham",
     shiurId: data.shiurId || "global",
     modelId: data.modelId,
     promptTokens: data.promptTokens,

@@ -162,7 +162,7 @@ export async function matchHalajicSourcesHybrid(
           match_count: matchCount,
           rrf_k: rrfK,
           threshold: threshold,
-          p_project_name: "Beit Avraham"
+          p_project_name: "beit-avraham"
         }),
         cache: "no-store"
       });
@@ -181,7 +181,7 @@ export async function matchHalajicSourcesHybrid(
             match_count: matchCount,
             rrf_k: rrfK,
             threshold: threshold,
-            p_project_name: "Beit Avraham"
+            p_project_name: "beit-avraham"
           }),
           cache: "no-store"
         });
@@ -243,7 +243,7 @@ export async function matchHalajicSources(
         query_embedding: queryEmbedding,
         match_threshold: threshold,
         match_count: matchCount,
-        p_project_name: "Beit Avraham"
+        p_project_name: "beit-avraham"
       }),
       cache: "no-store"
     });
@@ -260,7 +260,7 @@ export async function matchHalajicSources(
           query_embedding: queryEmbedding,
           match_threshold: threshold,
           match_count: matchCount,
-          p_project_name: "Beit Avraham"
+          p_project_name: "beit-avraham"
         }),
         cache: "no-store"
       });
