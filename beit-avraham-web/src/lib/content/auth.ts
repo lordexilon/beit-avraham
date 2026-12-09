@@ -3,6 +3,7 @@ import type { UserProfile } from "./store";
 export type Permission = "content" | "knowledge" | "podcast" | "landing" | "users" | "seed";
 export type AuthResult = { ok: true; user: UserProfile } | { ok: false; status: number; error: string };
 export function permits(user: UserProfile, permission: Permission): boolean {
+ if (user.mustChangePassword) return false;
  if (user.status !== "activo") return false;
  if (user.role === "admin") return true;
  return user.role === "docente" && ["content", "knowledge", "podcast"].includes(permission);

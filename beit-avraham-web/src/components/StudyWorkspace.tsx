@@ -80,24 +80,50 @@ export default function StudyWorkspace({
     }
   }
 
-  // Escuchar tecla Escape para salir del modo pantalla completa de Alefato
+  // Bloqueo coordinado de scroll de fondo y cierre con Escape (Drawer móvil N57 + Alefato fullscreen)
   useEffect(() => {
+    const isMobileViewport = () => window.innerWidth <= 850;
+    const lockScroll = alefatoFullscreen || (menuOpen && isMobileViewport());
+
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape" && alefatoFullscreen) {
+      if (e.key !== "Escape") return;
+      if (menuOpen) {
+        setMenuOpen(false);
+        return;
+      }
+      if (alefatoFullscreen) {
         toggleAlefatoFullscreen(false);
       }
     }
-    if (alefatoFullscreen) {
+
+    function handleResize() {
+      if (menuOpen && !isMobileViewport()) {
+        setMenuOpen(false);
+      }
+    }
+
+    if (menuOpen || alefatoFullscreen) {
       window.addEventListener("keydown", handleKeyDown);
+    }
+    if (menuOpen) {
+      window.addEventListener("resize", handleResize);
+    }
+
+    if (lockScroll) {
       document.body.style.overflow = "hidden";
+      document.body.classList.add("scroll-locked");
     } else {
       document.body.style.overflow = "";
+      document.body.classList.remove("scroll-locked");
     }
+
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
       document.body.style.overflow = "";
+      document.body.classList.remove("scroll-locked");
     };
-  }, [alefatoFullscreen]);
+  }, [alefatoFullscreen, menuOpen]);
 
   useEffect(() => {
     let active = true;
@@ -474,13 +500,17 @@ export default function StudyWorkspace({
       <a className="skip-link" href="#main">Ir al contenido</a>
       <header className="topbar">
         <button
+          type="button"
           className="menu-toggle"
-          aria-label="Abrir navegación"
+          aria-label={menuOpen ? "Cerrar navegación" : "Abrir navegación"}
           aria-expanded={menuOpen}
           aria-controls="navigation"
-          onClick={() => setMenuOpen(!menuOpen)}
+          onClick={() => {
+            setUserMenuOpen(false);
+            setMenuOpen(prev => !prev);
+          }}
         >
-          ☰
+          {menuOpen ? "✕" : "☰"}
         </button>
         <a
           className="brand"
@@ -548,6 +578,8 @@ export default function StudyWorkspace({
                         {currentUser.role.toUpperCase()}
                       </span>
                     </div>
+
+                    <a className="user-dropdown-item" role="menuitem" href="/cuenta">Mi cuenta · correo y contraseña</a>
 
                     {(currentUser.role === "admin" || currentUser.role === "docente") && (
                       <button
@@ -628,7 +660,11 @@ export default function StudyWorkspace({
         </div>
       </header>
 
-      <aside id="navigation" className={`navigation ${menuOpen ? "is-open" : ""} ${sidebarCollapsed ? "is-collapsed" : ""}`}>
+      <aside
+        id="navigation"
+        className={`navigation ${menuOpen ? "is-open" : ""} ${sidebarCollapsed ? "is-collapsed" : ""}`}
+        aria-label="Menú lateral"
+      >
         <div>
           <div className="eyebrow">
             <span className="eyebrow-text">TU BEIT MIDRASH</span>
@@ -641,11 +677,21 @@ export default function StudyWorkspace({
             >
               {sidebarCollapsed ? "▶" : "◀"}
             </button>
+            <button
+              type="button"
+              className="drawer-close-btn"
+              onClick={() => setMenuOpen(false)}
+              title="Cerrar menú"
+              aria-label="Cerrar menú"
+            >
+              ✕
+            </button>
           </div>
           <nav aria-label="Navegación principal">
             {visibleSections.map(item => (
               <button
                 key={item.id}
+                type="button"
                 className={section === item.id ? "nav-item active" : "nav-item"}
                 aria-current={section === item.id ? "page" : undefined}
                 onClick={() => navigate(item.id)}
@@ -661,6 +707,7 @@ export default function StudyWorkspace({
               target="_blank"
               rel="noopener noreferrer"
               className="meet-nav-link"
+              onClick={() => setMenuOpen(false)}
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -911,29 +958,20 @@ export default function StudyWorkspace({
               </div>
             </div>
 
-            <div className="demo-notice" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div className="demo-notice study-selector-bar">
+              <div className="study-selector-active">
                 <span aria-hidden="true">📖</span>
                 <span>Clase activa: <strong>{currentShiur.title}</strong> ({currentShiur.duration})</span>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <label htmlFor="shiur-select" style={{ fontSize: "11px", color: "var(--muted)" }}>Cambiar clase:</label>
+              <div className="study-selector-control">
+                <label htmlFor="shiur-select">Cambiar clase:</label>
                 <select
                   id="shiur-select"
+                  className="study-selector-input"
                   value={currentShiur.id}
                   onChange={(e) => {
                     const found = SHIURIM_CATALOG.find(s => s.id === e.target.value);
                     if (found) selectShiur(found);
-                  }}
-                  style={{
-                    padding: "5px 10px",
-                    borderRadius: "5px",
-                    border: "1px solid var(--line)",
-                    background: "#fffefa",
-                    fontSize: "11px",
-                    color: "var(--ink)",
-                    fontFamily: "var(--sans)",
-                    cursor: "pointer"
                   }}
                 >
                   {SHIURIM_CATALOG.map(s => (
@@ -947,7 +985,7 @@ export default function StudyWorkspace({
 
             <div className="study-grid">
               <section className="video-column" aria-labelledby="video-heading">
-                <div className="video-wrapper">
+                <div className={`video-wrapper ${!currentShiur.videoUrl || !playerActive ? "is-placeholder" : ""}`}>
                   {currentShiur.videoUrl ? (
                     playerActive ? (
                       <iframe
@@ -1107,7 +1145,7 @@ export default function StudyWorkspace({
                             type="button"
                             onClick={() => setLoginModalOpen(true)}
                             className="primary-button"
-                            style={{ padding: "0.45rem 1.1rem", fontSize: "0.82rem", margin: 0 }}
+                            style={{ padding: "0.6rem 1.1rem", minHeight: "44px", fontSize: "0.85rem", margin: 0 }}
                           >
                             🔑 Ingresar como Alumno
                           </button>
@@ -1118,7 +1156,7 @@ export default function StudyWorkspace({
                               if (sample) setCurrentShiur(sample);
                             }}
                             className="admin-btn"
-                            style={{ padding: "0.45rem 0.9rem", fontSize: "0.82rem" }}
+                            style={{ padding: "0.6rem 0.95rem", minHeight: "44px", fontSize: "0.85rem" }}
                           >
                             Ver Clase Abierta (Pirké Avot) →
                           </button>

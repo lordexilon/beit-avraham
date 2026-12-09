@@ -1,3 +1,8 @@
+﻿import { privateSupabaseEndpoint } from \"../../../lib/supabaseServer\";
+import { authorizeContentWrite } from \"../../../lib/content/auth\";
+import { CONTENT_PROJECT, contentHeaders } from \"../../../lib/content/store\";
+import { generateEmbedding } from \"../../../lib/halajicRetrieval\";
+import pdf from \"pdf-parse\"; // <--- IMPORTACIÓN DEL PARSER
 import { privateSupabaseEndpoint } from "../../../lib/supabaseServer";
 import { authorizeContentWrite } from "../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders } from "../../../lib/content/store";
@@ -82,21 +87,41 @@ export async function POST(request: Request) {
   const target = endpoint();
   if (!target) return Response.json({ error: "Matrix sin configurar." }, { status: 503 });
 
-  const body = await request.json().catch(() => null);
-  if (!body || typeof body !== "object") return Response.json({ error: "Cuerpo inválido." }, { status: 400 });
+  // 1. Manejar multipart/form-data
+  const formData = await request.formData().catch(() => null);
+  if (!formData) return Response.json({ error: "Cuerpo de solicitud inválido (multipart/form-data requerido)." }, { status: 400 });
 
-  const { source_file, content } = body as { source_file?: unknown; content?: unknown };
-  if (!text(source_file)) return Response.json({ error: "El nombre de la fuente (source_file) es obligatorio." }, { status: 400 });
+  // 2. Obtener el archivo PDF
+  const pdfFile = formData.get("file");
+  if (!pdfFile || typeof pdfFile !== 'object' || !('arrayBuffer' in pdfFile)) return Response.json({ error: "Archivo PDF no proporcionado." }, { status: 400 });
+
+  // 3. Convertir a Buffer
+  const buffer = Buffer.from(await pdfFile.arrayBuffer());
+  
+  // 4. Extraer texto
+  let data;
+  try {
+    data = await pdf(buffer);
+  } catch (e) {
+    return Response.json({ error: "Error al parsear el PDF.", detail: e.message }, { status: 500 });
+  }
+  const content = data.text;
+  
+  // 5. Obtener nombre de archivo
+  const sourceFile = (formData.get("source_file") as string) || "documento_sin_nombre.pdf";
+
+  // 6. Validaciones de texto
+  if (!text(sourceFile)) return Response.json({ error: "El nombre de la fuente (source_file) es obligatorio." }, { status: 400 });
   if (!text(content) || content.trim().length < 10) {
-    return Response.json({ error: "El contenido debe tener al menos 10 caracteres." }, { status: 400 });
+    return Response.json({ error: "El contenido extraído del PDF debe tener al menos 10 caracteres." }, { status: 400 });
   }
 
-  // Generación de vector determinista de 768 dimensiones
+  // 7. Generación de vector determinista de 768 dimensiones
   const embedding = generateEmbedding(content.trim());
 
   const record = {
     project_name: CONTENT_PROJECT,
-    source_file: source_file.trim(),
+    source_file: sourceFile.trim(),
     content: content.trim(),
     embedding
   };
@@ -115,7 +140,7 @@ export async function POST(request: Request) {
       response = await fetch(`${target.url}/rest/v1/knowledge_base`, {
         method: "POST",
         headers: {
-          ...contentHeaders(target.key),
+          ...contentHeaders(target.key, "fsca"),
           Prefer: "return=representation"
         },
         body: JSON.stringify(record),
@@ -261,3 +286,4 @@ export async function DELETE(request: Request) {
     return Response.json({ error: "Matrix no respondió al eliminar." }, { status: 504 });
   }
 }
+

@@ -242,10 +242,28 @@
 .user-dropdown-logout-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 12px;border-radius:6px;border:1px solid #f0cfc8;background:#fff5f3;color:#a33b25;font-size:12px;font-weight:600;cursor:pointer;margin-top:4px}
 .user-dropdown-logout-btn:hover{background:#fee9e4}
 
+.drawer-close-btn{display:none;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #dcd3c1;border-radius:8px;background:#fffefa;color:var(--ink);font-size:16px;cursor:pointer}
+.drawer-close-btn:hover{background:#f6ecd9;border-color:var(--gold)}
+body.scroll-locked{overflow:hidden!important;overscroll-behavior:none}
+
 @media(max-width:850px){
-  .topbar{height:64px!important;padding:0 12px!important;gap:8px!important}
-  .navigation{top:64px!important}
-  .menu-backdrop{top:64px!important}
+  :root{--mobile-topbar-h:calc(64px + env(safe-area-inset-top, 0px))}
+  .topbar{height:auto!important;min-height:var(--mobile-topbar-h)!important;padding:env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px))!important;gap:8px!important}
+  .navigation{top:var(--mobile-topbar-h)!important;height:calc(100dvh - var(--mobile-topbar-h))!important;width:min(280px, 84vw)!important;padding:14px 14px calc(20px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px))!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:6px 0 28px rgba(24, 54, 61, 0.2)}
+  /* N57: Ocultar toggle de colapso desktop y garantizar drawer legible aunque estuviera colapsado en desktop */
+  .sidebar-collapse-btn{display:none!important}
+  .drawer-close-btn{display:inline-flex!important}
+  .navigation.is-collapsed{width:min(280px, 84vw)!important;padding:14px 14px calc(20px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px))!important}
+  .navigation.is-collapsed .eyebrow-text,
+  .navigation.is-collapsed .nav-item-label,
+  .navigation.is-collapsed .sidebar-bottom,
+  .navigation.is-collapsed .meet-nav-link span:last-child{display:block!important}
+  .navigation.is-collapsed .nav-item,
+  .navigation.is-collapsed .meet-nav-link{justify-content:flex-start!important;padding:10px 12px!important}
+  .navigation .nav-item{min-height:44px;padding:10px 12px;font-size:13.5px}
+  .navigation .meet-nav-link{min-height:44px;padding:10px 12px!important;font-size:13px!important}
+  .main-content.is-collapsed{margin-left:0!important}
+  .menu-backdrop{top:var(--mobile-topbar-h)!important;inset:var(--mobile-topbar-h) 0 0 0!important}
   .demo-badge{display:none!important}
   .topbar-admin-btn{display:none!important}
   .menu-toggle{min-width:44px!important;min-height:44px!important;width:44px!important;height:44px!important;font-size:24px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
@@ -1849,6 +1867,487 @@
   .tutorial-simulator,
   .tutorial-faq {
     padding: 16px;
+  }
+}
+
+/* ============================================================
+   LANDING PAGE RESPONSIVE MOBILE-FIRST (N58)
+   ============================================================ */
+.landing-container .primary-button {
+  margin-top: 0;
+}
+
+.landing-cta-btn {
+  min-height: 46px;
+}
+
+.landing-card-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 768px) {
+  .landing-container {
+    padding: 0.75rem 0 2.5rem !important;
+  }
+  .landing-hero {
+    padding: 1.75rem 1rem 2rem !important;
+    margin-bottom: 1.75rem !important;
+    border-radius: 14px !important;
+  }
+  .landing-meet-card {
+    padding: 1.4rem 1.15rem !important;
+    margin-bottom: 2rem !important;
+    border-radius: 14px !important;
+  }
+  .landing-pillars-section {
+    margin-bottom: 2.25rem !important;
+  }
+  .landing-catalog-section {
+    padding: 1.75rem 1rem !important;
+    margin-bottom: 2.25rem !important;
+    border-radius: 14px !important;
+  }
+  .landing-final-cta {
+    padding: 2rem 1.15rem !important;
+    border-radius: 14px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-cta-group,
+  .landing-meet-actions,
+  .landing-final-cta-group {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100%;
+    gap: 0.75rem !important;
+  }
+  .landing-cta-group .landing-cta-btn,
+  .landing-meet-actions .landing-cta-btn,
+  .landing-final-cta-group .landing-cta-btn,
+  .landing-catalog-head .landing-cta-btn {
+    width: 100% !important;
+    min-height: 48px !important;
+    justify-content: center !important;
+    text-align: center !important;
+  }
+  .landing-badge-sep {
+    display: none;
+  }
+  .landing-badges {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem !important;
+    font-size: 0.82rem !important;
+  }
+  .landing-pillars-grid,
+  .landing-classes-grid {
+    grid-template-columns: 1fr !important;
+    gap: 1rem !important;
+  }
+  .landing-pillar-card,
+  .landing-class-card {
+    padding: 1.25rem !important;
+  }
+}
+
+/* ============================================================
+   FOLIO DE ESTUDIO MÓVIL (N59)
+   Selector sin desborde, video 16:9 sin recorte, sync legible,
+   pasajes y pestañas con targets táctiles >= 44px.
+   ============================================================ */
+.study-selector-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  max-width: 100%;
+}
+
+.study-selector-active {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.study-selector-active span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.study-selector-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 360px;
+}
+
+.study-selector-control label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.study-selector-input {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #fffefa;
+  font-size: 12px;
+  color: var(--ink);
+  font-family: var(--sans);
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.video-wrapper.is-placeholder {
+  aspect-ratio: auto;
+}
+
+.video-placeholder {
+  min-height: 220px;
+}
+
+.video-bar {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.video-bar .current-stamp {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.text-button {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tabs button {
+  min-height: 44px;
+  padding: 10px 4px;
+  font-size: 12.5px;
+}
+
+.passage {
+  min-height: 48px;
+  padding: 14px 12px;
+}
+
+.passage-meta {
+  flex-wrap: wrap;
+  gap: 6px 9px;
+  font-size: 10px;
+}
+
+.term-chips {
+  flex-wrap: wrap;
+}
+
+.notes-btn {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 11px;
+}
+
+@media (max-width: 850px) {
+  .study-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .study-selector-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .study-selector-active,
+  .study-selector-control {
+    flex: none;
+    width: 100%;
+  }
+  .study-selector-control {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .study-selector-input {
+    min-height: 44px;
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .tabs {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .tabs button {
+    flex: 1;
+    min-height: 44px;
+    font-size: 13px;
+    text-align: center;
+  }
+  .notes-btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 560px) {
+  .video-wrapper:not(.is-placeholder) {
+    aspect-ratio: 16 / 9;
+    width: 100%;
+  }
+  .video-wrapper.is-placeholder {
+    aspect-ratio: auto;
+    height: auto;
+  }
+  .video-placeholder {
+    width: 100%;
+    min-height: 210px;
+    aspect-ratio: auto;
+    padding: 16px;
+  }
+  .video-center h2 {
+    font-size: clamp(16px, 4.8vw, 20px);
+    line-height: 1.4;
+    margin: 10px 0 6px;
+  }
+  .video-footer {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: 11px;
+  }
+  .video-bar {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .panel-heading {
+    padding: 16px 14px 12px;
+  }
+  .panel-hint {
+    padding: 0 14px;
+    font-size: 11px;
+  }
+  .passages {
+    padding: 0 10px 12px;
+    gap: 10px;
+  }
+  .passage-meta time {
+    font-size: 11px;
+  }
+  .passage-meta .play-tag {
+    font-size: 10px;
+    padding: 3px 8px;
+  }
+  .passage-text {
+    font-size: 13.5px;
+    line-height: 1.8;
+  }
+}
+
+/* ============================================================
+   JAVRUTÁ CHAT MÓVIL (N60)
+   Input fijo con safe-area, chips deslizables, burbujas a ancho
+   completo y protección ante teclado virtual (16px + dvh).
+   ============================================================ */
+.javruta-suggestions {
+  padding: 0.5rem 1rem;
+  background: #fff;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  gap: 0.45rem;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+
+.javruta-suggestions::-webkit-scrollbar {
+  display: none;
+}
+
+.javruta-chip {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  background: rgba(197, 160, 89, 0.08);
+  border: 1px solid rgba(197, 160, 89, 0.28);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: #475569;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.javruta-chip:hover:not(:disabled) {
+  background: rgba(197, 160, 89, 0.16);
+  color: var(--ink);
+}
+
+.javruta-input-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  flex-shrink: 0;
+  padding: 0.65rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  background: #fff;
+  border-top: 1px solid rgba(197, 160, 89, 0.25);
+}
+
+.javruta-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.javruta-textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  resize: none;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.88rem;
+  font-family: inherit;
+  line-height: 1.4;
+  outline: none;
+  background: #fff;
+  color: var(--ink);
+}
+
+.javruta-textarea:focus {
+  border-color: var(--gold);
+}
+
+.javruta-send-btn {
+  margin-top: 0 !important;
+  min-height: 46px;
+  height: 46px;
+  padding: 0 1.2rem;
+  font-size: 0.85rem;
+  border-radius: 8px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.javruta-input-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+
+.javruta-quota-badge {
+  background: rgba(197, 160, 89, 0.15);
+  color: #855812;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.javruta-bubble {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.javruta-messages {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 850px) {
+  .javruta-panel {
+    height: min(76dvh, 660px) !important;
+    min-height: 440px;
+    max-height: calc(100dvh - var(--mobile-topbar-h, 64px) - 20px) !important;
+  }
+  .javruta-clear-btn,
+  .javruta-jump-btn {
+    min-height: 40px;
+    padding: 6px 10px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .javruta-panel {
+    height: min(78dvh, 620px) !important;
+    min-height: 420px;
+    border-radius: 10px !important;
+  }
+  .javruta-header {
+    padding: 0.7rem 0.85rem !important;
+  }
+  .javruta-context-bar {
+    padding: 0.45rem 0.85rem !important;
+  }
+  .javruta-messages {
+    padding: 0.75rem !important;
+    gap: 0.7rem !important;
+  }
+  .javruta-bubble-assistant {
+    max-width: 100% !important;
+    width: 100%;
+    padding: 0.75rem 0.85rem !important;
+  }
+  .javruta-bubble-user {
+    max-width: 94% !important;
+  }
+  .javruta-suggestions {
+    padding: 0.5rem 0.75rem;
+  }
+  .javruta-chip {
+    min-height: 44px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.82rem;
+  }
+  .javruta-input-bar {
+    padding: 0.6rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  /* 16px evita el zoom automático de iOS Safari que provoca que el teclado tape el input */
+  .javruta-textarea {
+    font-size: 16px;
+    min-height: 46px;
+  }
+  .javruta-send-btn {
+    min-height: 46px;
+    padding: 0 1rem;
   }
 }
 

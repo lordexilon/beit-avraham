@@ -24,6 +24,7 @@ export interface UserProfile {
   sederActive: string;
   joinedAt?: string;
   notesCount?: number;
+  mustChangePassword?: boolean;
 }
 
 export const CANONICAL_USERS: UserProfile[] = [

@@ -3,7 +3,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const {spawnSync}=require('node:child_process');
 const ts=require('../beit-avraham-web/node_modules/typescript');
-const dbContainer='beit-auth-db-20261207',authContainer='beit-auth-service-20261207';
+const dbContainer=process.env.BEIT_AUTH_TEST_DB||'beit-auth-db-20261207',authContainer=process.env.BEIT_AUTH_TEST_SERVICE||'beit-auth-service-20261207';
+assert(['beit-auth-db-20261207','beit-activation-db-20261208'].includes(dbContainer));
+assert(['beit-auth-service-20261207','beit-activation-auth-20261208'].includes(authContainer));
 function sql(query) {
  const r=spawnSync('docker',['exec','-i',dbContainer,'psql','-h','/tmp','-U','postgres','-d','postgres','-X','-A','-t','-v','ON_ERROR_STOP=1'],{input:'set search_path=public;\n'+query,encoding:'utf8',timeout:60000});
  assert.equal(r.status,0,r.stderr || r.error?.message);return r.stdout.trim().replace(/^SET\s*/,'');
@@ -118,5 +120,26 @@ function request(route,method='POST',cookie='',body={},origin='https://app.inval
  const closed=await logout.POST(request('/api/auth/logout','POST',records.admin.cookie));assert.equal(closed.status,200);
  assert.equal((await session.GET(request('/api/auth/session','GET',records.admin.cookie))).status,401,'Replayed cookie must be rejected after logout');
  assert.equal(sql(`select count(*) from fsca.content_items where id in (${Object.values(records).map(r=>literal(r.rowId)+'::uuid').join(',')});`),'3');
+ // Exercise the invitation/password flow with real GoTrue, without sending email.
+ const generated=await authHttp('admin/generate_link',{method:'POST',headers:{Authorization:'Bearer '+serviceKey,'content-type':'application/json'},body:JSON.stringify({type:'invite',email:'invite-'+testRun+'@auth-lab.invalid'})});
+ assert.equal(generated.status,200,'Synthetic invitation generation');
+ const invitation=await generated.json();
+ const inviteId=invitation.id||invitation.user?.id;
+ const hash=invitation.hashed_token||invitation.properties?.hashed_token;
+ assert.equal(typeof inviteId,'string');assert.equal(typeof hash,'string');
+ const inviteRow=jsonQuery(`insert into fsca.content_items(project_name,kind,slug,payload) values('beit-avraham','usuario','invite-${testRun}','{"id":"invite-${testRun}","name":"Invitado sintético","email":"invite-${testRun}@auth-lab.invalid","role":"estudiante","status":"activo"}') returning id`)[0];
+ sql(`insert into fsca.user_identities(auth_user_id,content_item_id) values(${literal(inviteId)}::uuid,${literal(inviteRow.id)}::uuid);`);
+ const verifiedInvite=await authHttp('verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'invite',token_hash:hash})});
+ assert.equal(verifiedInvite.status,200);const invitationSession=await verifiedInvite.json();
+ const newPassword=crypto.randomBytes(24).toString('base64url');
+ const activate=load('app/api/auth/activate/route.ts');
+ const activated=await activate.POST(request('/api/auth/activate','POST','',{accessToken:invitationSession.access_token,password:newPassword}));
+ assert.equal(activated.status,200,'Set invitation password');assert.deepEqual(await activated.json(),{ok:true});
+ const replay=await activate.POST(request('/api/auth/activate','POST','',{accessToken:invitationSession.access_token,password:crypto.randomBytes(24).toString('base64url')}));
+ assert([401,410].includes(replay.status),'Invitation token cannot set password twice');
+ const invitedLogin=await login.POST(request('/api/auth/login','POST','',{email:'invite-'+testRun+'@auth-lab.invalid',password:newPassword}));
+ assert.equal(invitedLogin.status,200,'Invited user can log in with chosen password');
+ assert.equal((await invitedLogin.json()).user.role,'estudiante');
+ console.log('PASS: real Auth invitation verification, setting a synthetic password, replay denial and login with the chosen password. No email was sent by this test.');
  console.log('PASS: real isolated GoTrue password verification; three sessions/roles; private operations and podcast permissions; HttpOnly cookies; wrong password, foreign origin, legacy token, forged cookie, role spoofing, pending profile and logout replay denied. Audio synthesis and PostgREST transport are adapters; no production accounts or cloud deployment.');
 })().catch(error=>{console.error(error.message);process.exitCode=1;});

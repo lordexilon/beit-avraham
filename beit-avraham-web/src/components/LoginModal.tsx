@@ -26,6 +26,7 @@ export default function LoginModal({ isOpen, onClose, onLogin }: LoginModalProps
       const data = await response.json();
       if (!response.ok || !data.user) throw Error(data.error || "No pudimos iniciar sesión.");
       setPassword(""); onLogin(data.user); onClose();
+      if (data.user.mustChangePassword) window.location.assign("/cuenta");
     } catch(error) { setError(error instanceof Error ? error.message : "No pudimos iniciar sesión."); }
     finally { setBusy(false); }
   }

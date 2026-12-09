@@ -23,14 +23,14 @@ export async function authRequest(path: string, token?: string, options: Request
  return fetch(`${target.url}/auth/v1/${path}`, {...options, cache:"no-store", signal:AbortSignal.timeout(5000), headers:{"Content-Type":"application/json",apikey:target.key,...(token ? {Authorization:`Bearer ${token}`} : {})}});
 }
 export async function linkedProfile(authUserId: string): Promise<UserProfile | null> {
- const q = new URLSearchParams({select:"payload",auth_user_id:`eq.${authUserId}`,limit:"2"});
+ const q = new URLSearchParams({select:"payload,must_change_password",auth_user_id:`eq.${authUserId}`,limit:"2"});
  const response = await privateRequest(`private_user_profiles?${q}`); if (!response.ok) throw Error("Profile lookup unavailable");
  const rows = await response.json(); if (!Array.isArray(rows) || rows.length!==1) return null;
  const p = rows[0]?.payload;
  if (!p || p.status!=="activo" || !["admin","docente","estudiante"].includes(p.role) || typeof p.id!=="string" || typeof p.name!=="string" || typeof p.email!=="string") return null;
- return {id:p.id,name:p.name,email:p.email,role:p.role,status:p.status,sederActive:typeof p.sederActive==="string" ? p.sederActive : ""};
+ return {id:p.id,name:p.name,email:p.email,role:p.role,status:p.status,sederActive:typeof p.sederActive==="string" ? p.sederActive : "",mustChangePassword:rows[0].must_change_password !== false};
 }
-export async function sessionProfile(request: Request): Promise<UserProfile | null> {
+export async function verifiedIdentity(request: Request): Promise<{token:string;authUserId:string;email:string;pendingEmail?:string;profile:UserProfile} | null> {
  const token=accessToken(request); if (!token || token.length>3800) return null;
  // Auth verifies the token; neither decoded JWT claims nor browser metadata grant roles.
  const response=await authRequest("user",token);
@@ -41,5 +41,9 @@ export async function sessionProfile(request: Request): Promise<UserProfile | nu
  const stored=await privateRequest(`app_sessions?${q}`); if (!stored.ok) throw Error("Session lookup unavailable");
  const rows=await stored.json();
  if (!Array.isArray(rows) || rows.length!==1 || rows[0].revoked_at || !(Date.parse(rows[0].expires_at)>Date.now())) return null;
- return linkedProfile(user.id);
+ const profile=await linkedProfile(user.id); if (!profile || typeof user.email!=="string") return null;
+ return {token,authUserId:user.id,email:user.email,pendingEmail:typeof user.new_email==="string" ? user.new_email : undefined,profile:{...profile,email:user.email}};
+}
+export async function sessionProfile(request: Request): Promise<UserProfile | null> {
+ return (await verifiedIdentity(request))?.profile ?? null;
 }

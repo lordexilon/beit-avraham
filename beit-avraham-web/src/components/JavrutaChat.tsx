@@ -155,8 +155,10 @@ export default function JavrutaChat({
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [guestQueryCount, setGuestQueryCount] = useState(0);
+  const [inputFocused, setInputFocused] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const inputBarRef = useRef<HTMLDivElement>(null);
 
   // Cargar contador de preguntas de cortesía para invitados
   useEffect(() => {
@@ -216,8 +218,23 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
 
   // Auto-scroll al recibir o enviar mensajes
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, isLoading]);
+
+  // N60: Evitar que el teclado virtual móvil tape el área de entrada usando visualViewport
+  useEffect(() => {
+    if (typeof window === "undefined" || !inputFocused) return;
+    const vv = window.visualViewport;
+    const keepInputVisible = () => {
+      inputBarRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    const timer = setTimeout(keepInputVisible, 180);
+    vv?.addEventListener("resize", keepInputVisible);
+    return () => {
+      clearTimeout(timer);
+      vv?.removeEventListener("resize", keepInputVisible);
+    };
+  }, [inputFocused]);
 
   function handleClearChat() {
     if (!confirm("¿Deseas reiniciar la conversación con tu Javrutá para esta clase?")) return;
@@ -328,11 +345,11 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
 
   return (
     <aside
-      className="panel companion-panel"
+      className="panel companion-panel javruta-panel"
       style={{
         display: "flex",
         flexDirection: "column",
-        height: "calc(100vh - 110px)",
+        height: "calc(100dvh - 110px)",
         maxHeight: "860px",
         borderRadius: "12px",
         overflow: "hidden",
@@ -343,7 +360,7 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
       aria-label="Panel de Javrutá interactiva"
     >
       {/* 1. Encabezado Fijo del Chat */}
-      <div style={{
+      <div className="javruta-header" style={{
         padding: "0.85rem 1.1rem",
         background: "#fff",
         borderBottom: "1px solid rgba(197, 160, 89, 0.25)",
@@ -352,10 +369,10 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
         justifyContent: "space-between",
         gap: "0.5rem"
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", minWidth: 0 }}>
           <span style={{ fontSize: "1.2rem", color: "#c5a059" }} aria-hidden="true">✧</span>
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", flexWrap: "wrap" }}>
               <h2 style={{ fontSize: "0.98rem", fontWeight: 700, margin: 0, color: "#1a2639" }}>Tu Javrutá</h2>
               <span style={{
                 fontSize: "0.68rem",
@@ -377,18 +394,20 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
 
         <button
           type="button"
+          className="javruta-clear-btn"
           onClick={handleClearChat}
           style={{
             background: "none",
             border: "1px solid #e2e8f0",
             borderRadius: "6px",
-            padding: "0.3rem 0.6rem",
-            fontSize: "0.72rem",
+            padding: "0.35rem 0.65rem",
+            fontSize: "0.75rem",
             color: "#64748b",
             cursor: "pointer",
             display: "inline-flex",
             alignItems: "center",
-            gap: "0.25rem"
+            gap: "0.25rem",
+            flexShrink: 0
           }}
           title="Reiniciar diálogo"
         >
@@ -397,32 +416,35 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
       </div>
 
       {/* 2. Barra de Contexto del Fragmento Activo */}
-      <div style={{
+      <div className="javruta-context-bar" style={{
         padding: "0.45rem 1.1rem",
         background: "rgba(26, 38, 57, 0.04)",
         borderBottom: "1px solid rgba(0,0,0,0.04)",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: "8px",
         fontSize: "0.75rem",
         color: "#475569"
       }}>
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
           <strong style={{ color: "#1a2639" }}>⌖ {currentPassage.time}</strong> · {currentPassage.title}
         </span>
         {onJumpToTime && (
           <button
             type="button"
+            className="javruta-jump-btn"
             onClick={() => onJumpToTime(currentPassage.seconds)}
             style={{
               background: "none",
               border: "none",
               color: "#996515",
-              fontSize: "0.72rem",
+              fontSize: "0.75rem",
               fontWeight: 600,
               cursor: "pointer",
-              padding: 0,
-              whiteSpace: "nowrap"
+              padding: "4px 2px",
+              whiteSpace: "nowrap",
+              flexShrink: 0
             }}
           >
             Ir al video →
@@ -432,6 +454,7 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
 
       {/* 3. Hilo de Conversación con Scroll Automático */}
       <div
+        className="javruta-messages"
         style={{
           flex: 1,
           overflowY: "auto",
@@ -454,6 +477,7 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
             {/* Mensaje del Alumno */}
             {msg.sender === "user" ? (
               <div
+                className="javruta-bubble javruta-bubble-user"
                 style={{
                   maxWidth: "85%",
                   background: "#1a2639",
@@ -473,6 +497,7 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
             ) : (
               /* Mensaje de la Javrutá */
               <div
+                className="javruta-bubble javruta-bubble-assistant"
                 style={{
                   maxWidth: "92%",
                   background: "#ffffff",
@@ -570,73 +595,37 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
         <div ref={messagesEndRef} />
       </div>
 
-      {/* 4. Sugerencias Rápidas Contextuales */}
-      <div style={{
-        padding: "0.45rem 1rem 0",
-        background: "#fff",
-        borderTop: "1px solid rgba(0,0,0,0.04)",
-        display: "flex",
-        flexWrap: "nowrap",
-        overflowX: "auto",
-        gap: "0.4rem",
-        scrollbarWidth: "none"
-      }}>
+      {/* 4. Sugerencias Rápidas Contextuales (deslizables en móvil) */}
+      <div className="javruta-suggestions" role="region" aria-label="Sugerencias rápidas">
         <button
           type="button"
+          className="javruta-chip"
           onClick={() => sendMessage("¿Cuáles son las fuentes clásicas que fundamentan este fragmento?")}
           disabled={isLoading}
-          style={{
-            whiteSpace: "nowrap",
-            background: "rgba(197, 160, 89, 0.08)",
-            border: "1px solid rgba(197, 160, 89, 0.25)",
-            borderRadius: "999px",
-            padding: "0.25rem 0.65rem",
-            fontSize: "0.73rem",
-            color: "#64748b",
-            cursor: "pointer"
-          }}
         >
           💡 Fuentes clásicas
         </button>
         <button
           type="button"
+          className="javruta-chip"
           onClick={() => sendMessage("¿Cómo se aplica esta enseñanza a nuestra conducta ética y vida diaria?")}
           disabled={isLoading}
-          style={{
-            whiteSpace: "nowrap",
-            background: "rgba(197, 160, 89, 0.08)",
-            border: "1px solid rgba(197, 160, 89, 0.25)",
-            borderRadius: "999px",
-            padding: "0.25rem 0.65rem",
-            fontSize: "0.73rem",
-            color: "#64748b",
-            cursor: "pointer"
-          }}
         >
           🌱 Aplicación práctica
         </button>
         <button
           type="button"
+          className="javruta-chip"
           onClick={() => sendMessage("¿Qué términos en hebreo o conceptos clave debemos recordar?")}
           disabled={isLoading}
-          style={{
-            whiteSpace: "nowrap",
-            background: "rgba(197, 160, 89, 0.08)",
-            border: "1px solid rgba(197, 160, 89, 0.25)",
-            borderRadius: "999px",
-            padding: "0.25rem 0.65rem",
-            fontSize: "0.73rem",
-            color: "#64748b",
-            cursor: "pointer"
-          }}
         >
           🔍 Términos clave
         </button>
       </div>
 
-      {/* 5. Área de Entrada Fija Inferior o Paywall Pedagógico */}
+      {/* 5. Área de Entrada Fija Inferior con Safe-Area o Paywall Pedagógico */}
       {!currentUser && guestQueryCount >= 3 ? (
-        <div style={{
+        <div className="javruta-input-bar javruta-paywall" ref={inputBarRef} style={{
           padding: "1rem 1.2rem",
           background: "linear-gradient(180deg, #fbf8f0 0%, #f6ecd9 100%)",
           borderTop: "1px solid rgba(197, 160, 89, 0.4)",
@@ -654,7 +643,8 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
             onClick={() => onOpenLogin?.()}
             className="primary-button"
             style={{
-              padding: "0.55rem 1.3rem",
+              padding: "0.65rem 1.3rem",
+              minHeight: "44px",
               fontSize: "0.85rem",
               borderRadius: "6px",
               display: "inline-flex",
@@ -668,19 +658,14 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
           </button>
         </div>
       ) : (
-        <div style={{
-          padding: "0.65rem 1rem 0.85rem",
-          background: "#fff",
-          borderTop: "1px solid rgba(197, 160, 89, 0.25)"
-        }}>
-          <div style={{
-            display: "flex",
-            gap: "0.5rem",
-            alignItems: "flex-end"
-          }}>
+        <div className="javruta-input-bar" ref={inputBarRef}>
+          <div className="javruta-input-row">
             <textarea
               ref={textareaRef}
+              className="javruta-textarea"
               value={inputValue}
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
               onChange={e => setInputValue(e.target.value)}
               onKeyDown={e => {
                 if (e.key === "Enter" && !e.shiftKey) {
@@ -691,59 +676,23 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
               placeholder="Escribe tu duda a tu Javrutá... (Enter para enviar)"
               rows={2}
               disabled={isLoading}
-              style={{
-                flex: 1,
-                resize: "none",
-                borderRadius: "8px",
-                border: "1px solid #cbd5e1",
-                padding: "0.55rem 0.75rem",
-                fontSize: "0.85rem",
-                fontFamily: "inherit",
-                lineHeight: 1.4,
-                outline: "none",
-                background: "#fff"
-              }}
             />
 
             <button
               type="button"
               onClick={() => sendMessage()}
               disabled={!inputValue.trim() || isLoading}
-              className="primary-button"
-              style={{
-                height: "46px",
-                padding: "0 1.25rem",
-                fontSize: "0.85rem",
-                borderRadius: "8px",
-                whiteSpace: "nowrap",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "0.3rem"
-              }}
+              className="primary-button javruta-send-btn"
               title="Enviar consulta a tu Javrutá"
             >
               {isLoading ? "..." : "Enviar →"}
             </button>
           </div>
 
-          <div style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginTop: "6px",
-            fontSize: "0.7rem",
-            color: "#94a3b8"
-          }}>
+          <div className="javruta-input-meta">
             <span>Enter para enviar</span>
             {!currentUser && (
-              <span style={{
-                background: "rgba(197, 160, 89, 0.15)",
-                color: "#855812",
-                padding: "1px 7px",
-                borderRadius: "4px",
-                fontWeight: 600
-              }}>
+              <span className="javruta-quota-badge">
                 Preguntas de cortesía: {guestQueryCount} de 3
               </span>
             )}
