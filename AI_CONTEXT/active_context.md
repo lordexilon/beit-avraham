@@ -1,5 +1,69 @@
 # 🔄 CONTEXTO ACTIVO (v3.0 - Swarm Edition)
 
+## Verificación SCA del bloque de activación y primer acceso — 2026-12-08
+
+- Alcance revisado (sin modificar código de producto): activación por invitación (`/api/auth/activate`, `/auth/activar`), cambio de contraseña y correo desde el frontend (`/api/auth/account`, `/cuenta`, `/auth/correo`), bandera `must_change_password` en `fsca.user_identities` (`database/beit_avraham_first_access.sql`), `verifiedIdentity` en `src/lib/auth/session.ts` y el bloqueo por `permits()` en `src/lib/content/auth.ts`.
+- Verificación empírica local aprobada: `tests/test_activation_local.cjs` PASS; `npm run typecheck` sin errores; `npm run build` correcto (rutas `/auth/activar`, `/auth/correo`, `/cuenta` generadas); `git diff --check` sin problemas; regresiones `test_landing_and_deployment`, `test_log_sca`, `test_admin_content_local`, `test_content_kind_local`, `test_tutorial_local` y `test_alefato_local` PASS.
+- Laboratorio aislado reconstruido (PostgreSQL 17 + GoTrue v2.196 en Docker, red `beit-auth-validation-20261207`, sin `.env`, sin producción, sin envío de correo). Secuencia de preparación reproducible en `.install-verification/recreate_activation_lab.cmd`; contiene solo un secreto JWT sintético del laboratorio local descartable, no credenciales reales.
+- Diagnóstico del endpoint nuevo `/api/auth/account` contra GoTrue real (`.install-verification/test_account_first_access_diagnostic.cjs`): PASS. Reautentica con la contraseña actual, rechaza contraseña actual incorrecta (401), bloquea el cambio de correo mientras la contraseña temporal está pendiente (403), limpia `must_change_password`, revoca la sesión, invalida la contraseña antigua y acepta la nueva.
+- Diagnóstico del flujo de invitación (`.install-verification/test_activation_flag_diagnostic.cjs`): la activación deja `must_change_password = true` y el perfil login reporta `mustChangePassword: true`; el usuario invitado queda con un cambio de contraseña pendiente adicional. Hallazgo abierto, no corregido.
+- `tests/test_auth_isolated.cjs` FALLA en el estado actual del árbol (`admin content`): el adaptador de laboratorio no transporta `must_change_password` y, al faltar la columna, `linkedProfile` la interpreta como pendiente, por lo que `permits()` deniega todo permiso privado a los roles sintéticos. La prueba no fue actualizada para el nuevo contrato y no ejecuta `database/beit_avraham_first_access.sql`.
+- Orden de migraciones: reejecutar `database/beit_avraham_auth.sql` después de `database/beit_avraham_first_access.sql` falla con `ERROR: cannot drop columns from view` (la vista `public.private_user_profiles` gana una columna y `CREATE OR REPLACE VIEW` no admite quitarla). Verificado en laboratorio.
+- Requisito del usuario todavía sin implementar en el repositorio: no existe provisionador que cree las tres cuentas Auth con contraseña genérica y las vincule a los UUID de perfil existentes; el único camino implementado es la invitación por correo.
+- Comprobación de solo lectura del proyecto Supabase real (`jghjdrhyuqxlymvuuisl`): `GET /auth/v1/health` 200 y `GET /auth/v1/settings` 200 con `mailer_autoconfirm=false` y `disable_signup=false`; `GET /auth/v1/admin/users` con la clave anon devuelve 403, por lo que la gestión de cuentas requiere `SCA_SUPABASE_SERVICE_ROLE_KEY`. La clave anon local estaba entrecomillada en `.env`/`.env.local` y se normalizó solo en el script de lectura, sin modificar los archivos de entorno. Ninguna escritura, alta ni correo.
+- Correo ficticio verificado en laboratorio (`.install-verification/test_fictitious_email_lab.cjs`): alta con `email_confirm=true` en `admin/users` sin buzón ni envío de correo (200), login con el correo ficticio y la contraseña temporal (200), cambio de correo posterior por `PUT /auth/v1/admin/users/{id}` (200), login con el correo nuevo (200) y rechazo del correo anterior (400). El cambio por API de administración no requiere SMTP; el cambio voluntario desde `/cuenta` sí exige que el correo nuevo reciba la confirmación.
+- Git verificado en solo lectura: remoto `https://github.com/lordexilon/beit-avraham.git` accesible (`git ls-remote` y `fetch --dry-run` correctos), `origin/main` en `2c30c88` y `origin/codex/beit-avraham-auth` en `85847aa`; la rama local `main` está 3 commits por delante. No hay `gh` CLI instalado ni token de Vercel CLI en el equipo, por lo que no se puede leer la variable sensible de Vercel ni el panel de Supabase desde esta sesión.
+- Sin escrituras en Supabase remoto, sin invitaciones enviadas, sin despliegue y sin modificación manual del ledger; `AI_CONTEXT/swarm_ledger.md` solo refleja la regeneración por `scripts/log_sca.js --sync_only true` (72 registros, ciclo 11111111-2222-3333-4444-555555555555). No se fabricaron métricas, consumos ni ahorros.
+- Hallazgos de la verificación previa que N74 corrige: la suite aislada que fallaba, el orden de migraciones y el flag pendiente en la activación.
+
+## N74 — Primer acceso con contraseña temporal — 2026-12-08
+
+- Objetivo: habilitar el ingreso de los tres perfiles existentes con una contraseña temporal, sin buzón ni envío de correo, y corregir los tres hallazgos de la verificación previa.
+- `database/beit_avraham_auth.sql` y `database/beit_avraham_first_access.sql`: las vistas `public.private_user_profiles` y `public.user_identities` se reconstruyen según el esquema realmente existente, de modo que el par de migraciones es idempotente y aplicable en cualquier orden. Verificado en laboratorio: `auth → first_access → auth → first_access → auth` termina con exit 0 y la vista conserva `must_change_password`.
+- `beit-avraham-web/src/app/api/auth/activate/route.ts`: la activación limpia `must_change_password`, porque la contraseña elegida en la invitación es la definitiva. Verificado contra GoTrue real: `flagAfterActivation=false` y el perfil ya no reporta cambio pendiente.
+- `tests/test_auth_isolated.cjs`: el adaptador transporta `must_change_password`, aplica y reejecuta la migración de primer acceso, y marca `must_change_password=false` en las cuentas sintéticas de laboratorio, que ya tienen clave definitiva. La suite vuelve a pasar completa (antes fallaba con `admin content`).
+- `tests/test_activation_local.cjs`: cubre la limpieza de la bandera en la activación.
+- `scripts/provisionar-primer-acceso.mjs` (nuevo): crea las tres cuentas Auth con `email_confirm=true` (sin correo), las vincula por UUID de perfil existente con `must_change_password=true`, es idempotente y verifica al final que UUID, rol, nombre y slug de los perfiles siguen intactos. Modo `--plan` de solo lectura por defecto; requiere `SCA_SUPABASE_SERVICE_ROLE_KEY`; las contraseñas temporales llegan por variable de entorno y el script solo muestra una máscara, nunca el valor.
+- Verificación local: `test_activation_local` PASS, `test_auth_isolated` PASS con GoTrue/PostgreSQL reales, diagnósticos de `/api/auth/account`, del orden de migraciones y de correo ficticio PASS, `npm run typecheck` sin errores, `npm run build` correcto (23 rutas), `git diff --check` limpio, regresiones de contenido, tutorial, Alefato, landing y logger PASS.
+- Sin escrituras en Supabase remoto, sin cuentas creadas en producción, sin invitaciones enviadas y sin despliegue. El provisionador queda preparado pero sin aplicar: requiere la clave de servicio, que en esta sesión no está disponible (solo existe como variable sensible en Vercel Production).
+- Manifiesto SCA: `AI_CONTEXT/task_workflows/n74_workflow.json` (Sprint 18: Activacion y primer acceso).
+
+
+
+## Sprint 12 (continuación): N60 Javrutá chat móvil — 2026-12-02
+
+- Implementado **N60** en `beit-avraham-web/src/components/JavrutaChat.tsx` y `src/app/globals.css`:
+  - Input fijo inferior (`.javruta-input-bar` con `position: sticky; bottom: 0`) con `env(safe-area-inset-bottom)` y corrección del `margin-top` en `.javruta-send-btn`.
+  - Protección frente al teclado virtual: escucha `window.visualViewport` al enfocar el `<textarea>` (`scrollIntoView`), usa `dvh` en lugar de `100vh`, y fija `font-size: 16px` en móvil (`<= 640px`) para evitar el auto-zoom de iOS Safari.
+  - Chips de sugerencias (`.javruta-suggestions` / `.javruta-chip`) deslizables horizontalmente con `scroll-snap-type: x proximity` y `min-height: 44px` en móvil.
+  - Burbujas a ancho completo en móvil (`.javruta-bubble-assistant` al `100%`, `.javruta-bubble-user` al `94%`, con `overflow-wrap: anywhere`).
+- Verificación local: `tests/test_javruta_mobile_local.cjs`, regresiones (`test_folio_mobile_local`, `test_landing_responsive_local`, `test_mobile_drawer_local`), `git diff --check`, `npm run typecheck` y `npm run build`. Manifiesto SCA en `AI_CONTEXT/task_workflows/n60_workflow.json`.
+
+## Sprint 12 (continuación): N59 Folio de estudio móvil — 2026-12-02
+
+- Implementado **N59** en `beit-avraham-web/src/components/StudyWorkspace.tsx` y `src/app/globals.css`:
+  - Selector de clase (`.study-selector-bar` / `.study-selector-input`) con `min-width: 0`, `max-width: 100%`, apilado en móvil y target táctil `min-height: 44px` para evitar desbordamiento por títulos largos.
+  - Tarjeta de video corregida: `.video-wrapper.is-placeholder` evita el recorte que provocaba `min-height: 300px` dentro de `aspect-ratio: 16/9`, mientras el `<iframe>` activo mantiene estrictamente `16/9`.
+  - Estado de sincronización (`.video-bar` + `.current-stamp`) legible con wrap y fuente `12px`; botón `Aa`, pestañas de Transcripción/Notas, pasajes, botón exportar y botones del muro con targets táctiles `>= 44px` y `flex-wrap: wrap` en chips.
+- Verificación local: `tests/test_folio_mobile_local.cjs`, regresiones (`test_landing_responsive_local`, `test_mobile_drawer_local`), `git diff --check`, `npm run typecheck` y `npm run build`. Manifiesto SCA en `AI_CONTEXT/task_workflows/n59_workflow.json`.
+
+## Sprint 12 (continuación): N58 Landing responsive — 2026-12-02
+
+- Implementado **N58** en `beit-avraham-web/src/components/LandingPage.tsx` y `src/app/globals.css`:
+  - Tipografía fluida `clamp(...)` en hero (`heroTitle`, `heroHebrew`, `heroSubtitle`, eyebrow, marca de agua) y encabezados de sección (Meet, Pilares, Catálogo y Llamado final).
+  - CTAs apilados full-width (`width: 100%`, `min-height: 48px`) en móvil (`<= 640px`) en Hero, bloque Meet, Catálogo y Llamado final; corregido el `margin-top` heredado de `.primary-button`.
+  - Pilares y tarjetas de clases en 1 columna (`grid-template-columns: 1fr`) con espaciado táctil y acciones `.landing-card-action` con `min-height: 44px`; separadores `·` ocultos en móvil.
+- Verificación local: `tests/test_landing_responsive_local.cjs`, regresiones (`test_mobile_drawer_local`, `test_tutorial_local`, `test_alefato_local`), `git diff --check`, `npm run typecheck` y `npm run build`. Manifiesto SCA en `AI_CONTEXT/task_workflows/n58_workflow.json`.
+
+## Sprint 12 (continuación): N57 Drawer de navegación móvil — 2026-12-02
+
+- Implementado **N57** en `beit-avraham-web/src/app/layout.tsx`, `src/components/StudyWorkspace.tsx` y `src/app/globals.css`:
+  - `viewportFit: "cover"` habilitado en `layout.tsx` para soporte real de `env(safe-area-inset-*)` en iOS.
+  - En móvil (`<= 850px`): oculto el toggle de colapso desktop (`.sidebar-collapse-btn`), anulado el estado `.is-collapsed` para que el drawer siempre abra con ancho legible y etiquetas visibles, botón táctil `.drawer-close-btn` (`44×44px`) e ítems de navegación `min-height: 44px`.
+  - Bloqueo coordinado de scroll de fondo (`body.scroll-locked` + `overflow: hidden`) compartido con Alefato fullscreen; cierre automático al navegar, abrir Meet, pulsar `Escape` o redimensionar a escritorio.
+  - Safe-area iOS aplicada a `.topbar`, `.navigation` (top/bottom/left) y `.menu-backdrop`.
+- Verificación local: `tests/test_mobile_drawer_local.cjs`, regresiones (`test_tutorial_local`, `test_alefato_local`), `git diff --check`, `npm run typecheck` y `npm run build`. Manifiesto SCA listo en `AI_CONTEXT/task_workflows/n57_workflow.json` (pendiente conciliar en Matrix si `SCA_Matrix` está apagado).
+
 ## Sprint 17: Visibilidad del Tutorial por Rol (N73) — 2026-12-01
 
 - Restringida la visibilidad de recorridos, simulador de carga de YouTube y FAQs en `InteractiveTutorial.tsx` y `src/data/tutorial.ts` según el rol activo (`userRole`):

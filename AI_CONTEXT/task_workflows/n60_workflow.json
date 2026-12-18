@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 12: UX Responsive Mobile-First",
+  "node_id": "N60",
+  "task_key": "N60-javruta-mobile-20261202",
+  "task_desc": "Javrutá chat móvil: input fijo con safe-area, chips de sugerencias deslizables, burbujas a ancho completo, teclado virtual sin tapar el input"
+}

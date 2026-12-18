@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 18: Activacion y primer acceso",
+  "node_id": "N74",
+  "task_key": "N74-primer-acceso-20261208",
+  "task_desc": "Primer acceso con contrasena temporal: provisionador de las tres cuentas Auth vinculadas a los perfiles existentes, migraciones idempotentes en cualquier orden, limpieza del flag en la activacion y suite aislada alineada al contrato"
+}

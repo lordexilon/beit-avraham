@@ -1,8 +1,4 @@
-﻿import { privateSupabaseEndpoint } from \"../../../lib/supabaseServer\";
-import { authorizeContentWrite } from \"../../../lib/content/auth\";
-import { CONTENT_PROJECT, contentHeaders } from \"../../../lib/content/store\";
-import { generateEmbedding } from \"../../../lib/halajicRetrieval\";
-import pdf from \"pdf-parse\"; // <--- IMPORTACIÓN DEL PARSER
+﻿import { PDFParse } from "pdf-parse";
 import { privateSupabaseEndpoint } from "../../../lib/supabaseServer";
 import { authorizeContentWrite } from "../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders } from "../../../lib/content/store";
@@ -99,13 +95,17 @@ export async function POST(request: Request) {
   const buffer = Buffer.from(await pdfFile.arrayBuffer());
   
   // 4. Extraer texto
-  let data;
+  let content = "";
+  const parser = new PDFParse({ data: buffer });
   try {
-    data = await pdf(buffer);
-  } catch (e) {
-    return Response.json({ error: "Error al parsear el PDF.", detail: e.message }, { status: 500 });
+    const data = await parser.getText();
+    content = data.text ?? "";
+  } catch (e: unknown) {
+    const detail = e instanceof Error ? e.message : "Error desconocido";
+    return Response.json({ error: "Error al parsear el PDF.", detail }, { status: 500 });
+  } finally {
+    await parser.destroy().catch(() => {});
   }
-  const content = data.text;
   
   // 5. Obtener nombre de archivo
   const sourceFile = (formData.get("source_file") as string) || "documento_sin_nombre.pdf";

@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 12: UX Responsive Mobile-First",
+  "node_id": "N57",
+  "task_key": "N57-mobile-drawer-20261202",
+  "task_desc": "Drawer de navegación móvil: ocultar toggle de colapso desktop, cierre al navegar, bloqueo de scroll de fondo, safe-area iOS"
+}

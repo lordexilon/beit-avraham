@@ -2,7 +2,7 @@
 > **Source of Truth:** PostgreSQL (SCA Matrix - FSCA)
 > **Project:** Beit Avraham
 > **Cycle:** 11111111-2222-3333-4444-555555555555
-> **Last Synced:** 2026-12-02T00:30:37.677Z
+> **Last Synced:** 2026-12-08T20:01:40.962Z
 
 ## Sprint/Tarea: Frontend - Base implementada
 

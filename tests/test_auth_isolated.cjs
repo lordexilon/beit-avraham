@@ -39,7 +39,11 @@ async function transport(url,options={}) {
  const q=u.searchParams,resource=u.pathname.split('/').at(-1),method=options.method||'GET';
  assert.equal(options.headers.apikey,serviceKey,'Only server credential may use private adapter');
  const eq=k=>(q.get(k)||'').replace(/^eq\./,'');
- if(resource==='private_user_profiles') return Response.json(jsonQuery(`select payload from public.private_user_profiles where auth_user_id=${literal(eq('auth_user_id'))}::uuid`));
+ if(resource==='private_user_profiles') return Response.json(jsonQuery(`select auth_user_id,payload,must_change_password from public.private_user_profiles where auth_user_id=${literal(eq('auth_user_id'))}::uuid`));
+ if(resource==='user_identities'){
+  if(method==='PATCH'){sql(`update fsca.user_identities set must_change_password=${literal(JSON.parse(options.body).must_change_password)} where auth_user_id=${literal(eq('auth_user_id'))}::uuid;`);return new Response(null,{status:204});}
+  throw Error('Unexpected laboratory request: user_identities '+method);
+ }
  if(resource==='app_sessions') {
   if(method==='POST') {const b=JSON.parse(options.body);sql(`insert into fsca.app_sessions(token_hash,auth_user_id,expires_at) values(${literal(b.token_hash)},${literal(b.auth_user_id)}::uuid,${literal(b.expires_at)}::timestamptz);`);return new Response(null,{status:201});}
   if(method==='PATCH') {sql(`update fsca.app_sessions set revoked_at=now() where token_hash=${literal(eq('token_hash'))};`);return new Response(null,{status:204});}
@@ -86,7 +90,11 @@ function request(route,method='POST',cookie='',body={},origin='https://app.inval
  }
  const before=sql("select json_agg(c order by id)::text from fsca.content_items c;");
  const migration=fs.readFileSync('database/beit_avraham_auth.sql','utf8');sql(migration);sql(migration);
+ // Primer acceso: la migracion de bandera debe ser aplicable en cualquier orden y ser repetible.
+ const firstAccess=fs.readFileSync('database/beit_avraham_first_access.sql','utf8');sql(firstAccess);sql(firstAccess);sql(migration);
  for(const r of Object.values(records))sql(`insert into fsca.user_identities(auth_user_id,content_item_id) values(${literal(r.uuid)}::uuid,${literal(r.rowId)}::uuid);`);
+ // Las cuentas sinteticas de laboratorio usan clave definitiva: no deben exigir primer cambio.
+ for(const r of Object.values(records))sql(`update fsca.user_identities set must_change_password=false where auth_user_id=${literal(r.uuid)}::uuid;`);
  assert.equal(sql("select json_agg(c order by id)::text from fsca.content_items c;"),before,'Linking must preserve existing profile rows and roles');
  for(const role of ['anon','authenticated'])assert.equal(sql(`select has_table_privilege('${role}','public.private_user_profiles','select');`),'f');
  console.log('PASS: Auth schema, mapping twice, stable profile IDs preserved, no public identities.');

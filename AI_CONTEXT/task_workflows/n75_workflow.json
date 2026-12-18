@@ -1,0 +1,7 @@
+{
+  "project_name": "Beit Avraham",
+  "sprint_name": "Sprint 19: Puesta en Produccion",
+  "node_id": "N75",
+  "task_key": "N75-repo-hygiene-verify-20261218",
+  "task_desc": "Higiene de repositorio, limpieza de residuales, typecheck, build y tests locales"
+}
