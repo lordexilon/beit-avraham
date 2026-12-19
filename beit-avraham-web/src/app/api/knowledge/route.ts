@@ -84,39 +84,54 @@ export async function POST(request: Request) {
   const target = endpoint();
   if (!target) return Response.json({ error: "Matrix sin configurar." }, { status: 503 });
 
-  // 1. Manejar multipart/form-data
-  const formData = await request.formData().catch(() => null);
-  if (!formData) return Response.json({ error: "Cuerpo de solicitud inválido (multipart/form-data requerido)." }, { status: 400 });
-
-  // 2. Obtener el archivo PDF
-  const pdfFile = formData.get("file");
-  if (!pdfFile || typeof pdfFile !== 'object' || !('arrayBuffer' in pdfFile)) return Response.json({ error: "Archivo PDF no proporcionado." }, { status: 400 });
-
-  // 3. Convertir a Buffer
-  const buffer = Buffer.from(await pdfFile.arrayBuffer());
-  
-  // 4. Extraer texto (import dinámico para no romper GET en Vercel Serverless)
+  const MAX_PDF_BYTES = 4 * 1024 * 1024; // 4 MB (límite seguro bajo 4.5 MB de Vercel Serverless)
+  const contentType = request.headers.get("content-type") ?? "";
+  let sourceFile = "";
   let content = "";
-  let parser: { getText: () => Promise<{ text?: string }>; destroy: () => Promise<void> } | null = null;
-  try {
-    const { PDFParse } = await import("pdf-parse");
-    parser = new PDFParse({ data: buffer });
-    const data = await parser.getText();
-    content = data.text ?? "";
-  } catch (e: unknown) {
-    const detail = e instanceof Error ? e.message : "Error desconocido";
-    return Response.json({ error: "Error al parsear el PDF.", detail }, { status: 500 });
-  } finally {
-    if (parser) await parser.destroy().catch(() => {});
-  }
-  
-  // 5. Obtener nombre de archivo
-  const sourceFile = (formData.get("source_file") as string) || "documento_sin_nombre.pdf";
 
-  // 6. Validaciones de texto
+  if (contentType.includes("multipart/form-data")) {
+    const formData = await request.formData().catch(() => null);
+    if (!formData) return Response.json({ error: "Cuerpo de solicitud inválido (multipart/form-data requerido)." }, { status: 400 });
+
+    const pdfFile = formData.get("file");
+    if (!pdfFile || typeof pdfFile !== "object" || !("arrayBuffer" in pdfFile)) {
+      return Response.json({ error: "Archivo PDF no proporcionado." }, { status: 400 });
+    }
+    if ("size" in pdfFile && typeof pdfFile.size === "number" && pdfFile.size > MAX_PDF_BYTES) {
+      return Response.json({ error: "El PDF supera el límite máximo permitido de 4 MB." }, { status: 413 });
+    }
+
+    const buffer = Buffer.from(await pdfFile.arrayBuffer());
+    if (buffer.byteLength > MAX_PDF_BYTES) {
+      return Response.json({ error: "El PDF supera el límite máximo permitido de 4 MB." }, { status: 413 });
+    }
+
+    let parser: { getText: () => Promise<{ text?: string }>; destroy: () => Promise<void> } | null = null;
+    try {
+      const { PDFParse } = await import("pdf-parse");
+      parser = new PDFParse({ data: buffer });
+      const data = await parser.getText();
+      content = data.text ?? "";
+    } catch (e: unknown) {
+      const detail = e instanceof Error ? e.message : "Error desconocido";
+      return Response.json({ error: "Error al parsear el PDF.", detail }, { status: 500 });
+    } finally {
+      if (parser) await parser.destroy().catch(() => {});
+    }
+
+    const rawName = (formData.get("source_file") as string) || ("name" in pdfFile && typeof pdfFile.name === "string" ? pdfFile.name : "");
+    sourceFile = rawName.trim() || "documento_sin_nombre.pdf";
+  } else {
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") return Response.json({ error: "Cuerpo JSON inválido." }, { status: 400 });
+    sourceFile = typeof (body as { source_file?: unknown }).source_file === "string" ? (body as { source_file: string }).source_file : "";
+    content = typeof (body as { content?: unknown }).content === "string" ? (body as { content: string }).content : "";
+  }
+
+  // Validaciones de texto
   if (!text(sourceFile)) return Response.json({ error: "El nombre de la fuente (source_file) es obligatorio." }, { status: 400 });
   if (!text(content) || content.trim().length < 10) {
-    return Response.json({ error: "El contenido extraído del PDF debe tener al menos 10 caracteres." }, { status: 400 });
+    return Response.json({ error: "El contenido extraído o ingresado debe tener al menos 10 caracteres." }, { status: 400 });
   }
 
   // 7. Generación de vector determinista de 768 dimensiones

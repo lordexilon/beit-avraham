@@ -148,6 +148,7 @@ export default function ContentAdmin({ userRole = null, onSaveLandingSettings }:
   const [ragDocs, setRagDocs] = useState<EditableKnowledgeDoc[]>([]);
   const [selectedRag, setSelectedRag] = useState<EditableKnowledgeDoc | null>(null);
   const [ragDoc, setRagDoc] = useState<EditableKnowledgeDoc>(emptyRagDoc());
+  const [ragPdfFile, setRagPdfFile] = useState<File | null>(null);
   const [ragSearch, setRagSearch] = useState("");
   const [landingSettings, setLandingSettings] = useState<LandingSettings>(DEFAULT_LANDING_SETTINGS);
 
@@ -349,6 +350,41 @@ export default function ContentAdmin({ userRole = null, onSaveLandingSettings }:
       await reloadRag();
     } catch (error) {
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Error al guardar RAG." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function uploadRagPdf() {
+    if (!ragPdfFile) {
+      setMessage({ tone: "error", text: "Seleccioná un archivo PDF primero." });
+      return;
+    }
+    const MAX_PDF_BYTES = 4 * 1024 * 1024;
+    if (ragPdfFile.size > MAX_PDF_BYTES) {
+      setMessage({ tone: "error", text: "El PDF supera el máximo permitido de 4 MB." });
+      return;
+    }
+    setBusy(true);
+    setMessage({ tone: "info", text: `Procesando "${ragPdfFile.name}" e indexando vector 768d…` });
+    try {
+      const formData = new FormData();
+      formData.append("file", ragPdfFile);
+      formData.append("source_file", ragDoc.source_file.trim() || ragPdfFile.name);
+
+      const response = await fetch("/api/knowledge", {
+        method: "POST",
+        body: formData
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.error ?? "No se pudo procesar e indexar el PDF.");
+
+      setMessage({ tone: "ok", text: `PDF "${ragPdfFile.name}" indexado en el Corpus RAG.` });
+      setRagPdfFile(null);
+      setSelectedRag(data.item ?? null);
+      await reloadRag();
+    } catch (error) {
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "Error al subir PDF al RAG." });
     } finally {
       setBusy(false);
     }
@@ -846,6 +882,39 @@ export default function ContentAdmin({ userRole = null, onSaveLandingSettings }:
             </div>
           ) : kind === "rag" ? (
             <>
+              <div style={{ background: "#fdfbf7", border: "1px solid var(--line)", padding: "12px", borderRadius: "6px", marginBottom: "12px" }}>
+                <label style={{ display: "block", fontWeight: 600, fontSize: "12px", marginBottom: "6px" }}>
+                  📄 Subir PDF al Corpus RAG (Máx. 4 MB por archivo)
+                </label>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+                  <input
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    disabled={busy}
+                    onChange={e => {
+                      const f = e.target.files?.[0] ?? null;
+                      setRagPdfFile(f);
+                      if (f && !ragDoc.source_file.trim()) {
+                        setRagDoc({ ...ragDoc, source_file: f.name });
+                      }
+                    }}
+                    style={{ fontSize: "12px", flex: 1 }}
+                  />
+                  <button
+                    type="button"
+                    className="primary-button"
+                    disabled={busy || !ragPdfFile}
+                    onClick={uploadRagPdf}
+                    style={{ padding: "6px 14px", fontSize: "12px", borderRadius: "6px" }}
+                  >
+                    Subir e indexar PDF
+                  </button>
+                </div>
+                <span className="admin-hint" style={{ display: "block", marginTop: "6px" }}>
+                  Límite máximo: <strong>4 MB por PDF</strong> (límite de Vercel Serverless). El texto se extrae automáticamente e indexa en 768d.
+                </span>
+              </div>
+
               <div className="admin-field">
                 <label>Fuente / Referencia Canónica (source_file)</label>
                 <input
