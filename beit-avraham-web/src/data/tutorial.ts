@@ -63,7 +63,7 @@ export const TUTORIAL_TRACKS: TutorialTrack[] = [
         title: "Cargar la clase e importar la transcripción",
         summary: "Dentro de Gestión de Contenidos, el importador gratuito convierte el enlace de YouTube y divide la transcripción en fragmentos sincronizados.",
         checklist: [
-          "Abre «Gestión de contenidos» (o /contenido) y pega el Token de escritura en la esquina superior derecha.",
+          "Inicia sesión con tu cuenta de Docente o Administrador y abre «Gestión de contenidos» (o /contenido).",
           "En la pestaña «Shiurim», pulsa «+ Nuevo» y completa id (slug sin espacios, ej. shabat-02), título, tema, docente y descripción.",
           "Pulsa «📥 Importar transcripción YouTube», pega el enlace del video y sube el .srt/.vtt (o pega la transcripción copiada).",
           "Elige la duración aproximada de cada fragmento (recomendado: ~3 min) y pulsa «Generar fragmentos»."
@@ -78,7 +78,7 @@ export const TUTORIAL_TRACKS: TutorialTrack[] = [
         summary: "Antes de guardar en la base de datos, siempre puedes editar manualmente cada fragmento para corregir términos en hebreo o títulos.",
         checklist: [
           "Revisa los títulos y corrige palabras hebreas que YouTube haya transcrito mal (ej. Shabat, Halajá, Mishná, Melajot, Javrutá).",
-          "Si cuentas con clave XAI_API_KEY activa en el servidor, puedes marcar «Pulir títulos y términos hebreos con IA (opcional)» manteniendo intactos los tiempos.",
+          "Si el servidor tiene IA editorial configurada, puedes marcar «Pulir títulos y términos hebreos con IA (opcional)» manteniendo intactos los tiempos.",
           "Pulsa «Guardar cambios» y confirma el aviso verde de guardado en la base de datos.",
           "Abre el Folio de Estudio y haz clic en dos fragmentos para comprobar que el video salta al minuto correcto."
         ],
@@ -105,18 +105,18 @@ export const TUTORIAL_TRACKS: TutorialTrack[] = [
     id: "admin",
     badge: "Administrador",
     title: "Cómo administrar portada, Meet, RAG y usuarios",
-    subtitle: "Control editorial completo con validación de token, textos institucionales, base de conocimiento y perfiles de la comunidad.",
+    subtitle: "Control editorial completo con sesiones verificadas por rol, textos institucionales, Corpus RAG (PDF/texto) y perfiles de la comunidad.",
     steps: [
       {
         id: "adm-1",
-        title: "Configurar y usar el Token de escritura",
-        summary: "Todas las escrituras y la lectura de perfiles de usuarios requieren el encabezado x-content-token verificado contra CONTENT_ADMIN_TOKEN.",
+        title: "Acceso por sesión y primer ingreso (/cuenta)",
+        summary: "Todas las escrituras y la gestión de usuarios se autorizan en el servidor mediante tu sesión autenticada y tu rol asignado.",
         checklist: [
-          "Verifica en Vercel (o .env.local) que CONTENT_ADMIN_TOKEN tenga una clave segura.",
-          "Ingresa ese token una vez en el campo «Token de escritura» arriba a la derecha: se recuerda durante la sesión del navegador.",
-          "Si un guardado falla por red o token inválido, verás un aviso rojo explícito y no se declarará publicado."
+          "Inicia sesión con tu correo y contraseña desde el botón de acceso superior.",
+          "Si ingresas por primera vez con contraseña temporal, entra a /cuenta para fijar tu contraseña definitiva: hasta completar ese paso, las operaciones privadas permanecen bloqueadas.",
+          "Si un guardado falla por red o permisos, verás un aviso rojo explícito y no se declarará publicado."
         ],
-        tip: "Nunca compartas el token de administración en mensajes públicos ni lo guardes en el repositorio Git.",
+        tip: "Las claves privadas (SCA_SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, GROQ_API_KEY) viven exclusivamente en las variables de entorno de Vercel Production.",
         targetSection: "admin",
         targetLabel: "Abrir Gestión de contenidos"
       },
@@ -134,25 +134,26 @@ export const TUTORIAL_TRACKS: TutorialTrack[] = [
       },
       {
         id: "adm-3",
-        title: "Alimentar el Corpus RAG (memoria de la Javrutá)",
-        summary: "La pestaña Corpus RAG gestiona los documentos indexados con vectores de 768 dimensiones que la Javrutá consulta al responder.",
+        title: "Alimentar el Corpus RAG con PDFs o texto",
+        summary: "La pestaña Corpus RAG indexa libros en PDF (hasta 20 MB) y textos sueltos con vectores semánticos de 768 dimensiones (Gemini Embeddings) y búsqueda híbrida HNSW + GIN + RRF.",
         checklist: [
           "En Gestión de contenidos, ingresa a la pestaña «Corpus RAG».",
-          "Agrega documentos con una referencia clara en source_file (ej. «Talmud Babli, Shabat 118b») y el texto completo en español o hebreo.",
-          "Al guardar, el sistema genera el embedding automáticamente; si editas múltiples documentos, puedes usar «Reindexar todo»."
+          "Para subir un libro o apunte en PDF (máx. 20 MB), selecciónalo en «📄 Subir PDF al Corpus RAG» y pulsa «Subir e indexar PDF»: tu navegador extrae el texto y lo divide automáticamente en fragmentos (~900 caracteres con overlap y referencia de página).",
+          "También puedes cargar o editar fragmentos de texto manualmente indicando una referencia clara en source_file.",
+          "Si activas o cambias GEMINI_API_KEY en Vercel, pulsa «Reindexar» una sola vez para recalcular los vectores de todos los fragmentos sin resubir los PDFs."
         ],
-        tip: "Fragmentos claros de 1 a 3 párrafos por fuente producen citas mucho más precisas en la Javrutá que textos gigantes sin dividir."
+        tip: "El chat de Javrutá usa Gemini Flash como motor principal (con respaldo gratuito en Groq) y muestra las fuentes citadas de forma plegable para mantener limpia la vista móvil."
       },
       {
         id: "adm-4",
         title: "Administrar Usuarios y Roles",
-        summary: "La lista de usuarios permanece protegida: solo se consulta al ingresar el token administrativo.",
+        summary: "La lista de usuarios permanece protegida en el servidor y solo es accesible con sesión de Administrador activa.",
         checklist: [
-          "Entra en «Gestión de usuarios», pega el token y pulsa «Cargar usuarios».",
+          "Entra en «Gestión de usuarios» con tu sesión de Administrador para consultar los perfiles registrados.",
           "Usa el buscador y el filtro de rol (Estudiantes, Docentes, Administradores) para encontrar cualquier perfil.",
           "Registra nuevos alumnos con «+ Nuevo Usuario» o edita su rol, estado (activo/pendiente/inactivo) y séder activo."
         ],
-        tip: "Si cambias el token en pantalla, el panel descarta automáticamente respuestas anteriores para evitar mostrar datos de otra sesión.",
+        tip: "Cada cuenta nueva con contraseña temporal debe cambiar su clave en /cuenta en el primer ingreso para activar sus permisos.",
         targetSection: "users",
         targetLabel: "Ir a Gestión de usuarios"
       }
@@ -274,13 +275,19 @@ export const TUTORIAL_FAQS: TutorialFaqItem[] = [
   {
     id: "faq-hebrew",
     question: "¿Qué hago si los subtítulos automáticos de YouTube escriben mal palabras en hebreo?",
-    answer: "Al pulsar «Generar fragmentos», todos los bloques aparecen editables en pantalla antes de guardar. Puedes corregir palabras como Shabat, Halajá, Mishná o Zóhar en segundos — o activar el pulido opcional con IA si tienes XAI_API_KEY configurada.",
+    answer: "Al pulsar «Generar fragmentos», todos los bloques aparecen editables en pantalla antes de guardar. Puedes corregir palabras como Shabat, Halajá, Mishná o Zóhar en segundos — o activar el pulido opcional con IA si está habilitado en el servidor.",
     roles: ["docente", "admin"]
   },
   {
     id: "faq-token",
-    question: "¿Por qué me pide un Token de escritura para cargar clases o ver usuarios?",
-    answer: "El token (CONTENT_ADMIN_TOKEN) protege el panel administrativo contra ediciones no autorizadas y evita que los correos/perfiles de los estudiantes queden expuestos al público.",
+    question: "¿Por qué me dice que no tengo permiso al intentar guardar o sembrar contenido?",
+    answer: "Si acabas de ingresar con una contraseña temporal, el servidor bloquea las operaciones privadas hasta que fijes tu contraseña definitiva en /cuenta y vuelvas a iniciar sesión.",
+    roles: ["docente", "admin"]
+  },
+  {
+    id: "faq-pdf-rag",
+    question: "¿Qué tamaño máximo de PDF admite el Corpus RAG y cómo se procesa?",
+    answer: "Admite PDFs con texto seleccionable de hasta 20 MB. Tu navegador extrae el texto y lo divide automáticamente en fragmentos con overlap y número de página, que luego se indexan en lotes con vectores de 768 dimensiones.",
     roles: ["docente", "admin"]
   }
 ];
