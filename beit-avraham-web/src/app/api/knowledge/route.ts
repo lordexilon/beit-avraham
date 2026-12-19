@@ -158,7 +158,7 @@ export async function POST(request: Request) {
       response = await fetch(`${target.url}/rest/v1/knowledge_base`, {
         method: "POST",
         headers: {
-          ...contentHeaders(target.key, "fsca"),
+          ...contentHeaders(target.key),
           Prefer: "return=representation"
         },
         body: JSON.stringify(record),
