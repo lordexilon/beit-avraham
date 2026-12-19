@@ -187,23 +187,17 @@ export default function JavrutaChat({
       }
     }
 
-    // Mensaje de bienvenida contextual según si es alumno o invitado
+    // Mensaje de bienvenida breve y contextual (N83: sin sobrecargar la vista móvil)
     const welcomeGreeting = currentUser
-      ? `¡Shalom, **${currentUser.name}**! Soy tu Javrutá de Beit Avraham.`
-      : `¡Shalom! Soy tu **Javrutá de Beit Avraham** (Modo Invitado: tienes 3 preguntas de cortesía).`;
+      ? `¡Shalom, **${currentUser.name}**!`
+      : `¡Shalom! *(Modo invitado: 3 consultas de cortesía)*`;
 
     setMessages([
       {
         id: `welcome-${currentScope}-${Date.now()}`,
         sender: "javruta",
-        text: `${welcomeGreeting}
-
-Estamos estudiando la clase: **«${shiur.title}»** con el ${shiur.teacher}.
-En este instante estamos sobre el pasaje: *«${currentPassage.title}»*.
-
-Hazme cualquier pregunta, consulta el significado de los términos en hebreo o utiliza las sugerencias para profundizar.`,
-        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        model: "xAI Grok"
+        text: `${welcomeGreeting} Estás en **«${shiur.title}»** — *${currentPassage.title}*. Escribí tu pregunta libremente.`,
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
       }
     ]);
   }, [shiur.id, currentUser?.id]);
@@ -521,7 +515,7 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
                   <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
                     <span style={{ color: "#c5a059", fontSize: "0.95rem" }}>✧</span>
                     <strong style={{ fontSize: "0.78rem", color: "#1a2639" }}>
-                      Javrutá {msg.model ? `(${msg.model})` : ""}
+                      Javrutá
                     </strong>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>
@@ -532,17 +526,23 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
                 {/* Contenido en Markdown Formateado */}
                 <FormattedMarkdown text={msg.text} />
 
-                {/* Fuentes citadas */}
+                {/* Fuentes citadas (plegables para mantener limpia la vista móvil) */}
                 {msg.sources && msg.sources.length > 0 && (
-                  <div style={{
-                    marginTop: "0.75rem",
-                    paddingTop: "0.55rem",
+                  <details style={{
+                    marginTop: "0.65rem",
+                    paddingTop: "0.45rem",
                     borderTop: "1px dashed rgba(197, 160, 89, 0.3)"
                   }}>
-                    <span style={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748b", display: "block", marginBottom: "0.35rem" }}>
-                      FUENTES CONSULTADAS EN EL CORPUS:
-                    </span>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
+                    <summary style={{
+                      fontSize: "0.72rem",
+                      fontWeight: 600,
+                      color: "#855812",
+                      cursor: "pointer",
+                      listStyle: "none"
+                    }}>
+                      📖 {msg.sources.length} {msg.sources.length === 1 ? "fuente consultada" : "fuentes consultadas"}
+                    </summary>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem", marginTop: "0.45rem" }}>
                       {msg.sources.map((s, idx) => (
                         <button
                           key={idx}
@@ -564,7 +564,7 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </details>
                 )}
               </div>
             )}
@@ -587,7 +587,7 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
               alignItems: "center",
               gap: "0.4rem"
             }}>
-              <span>Javrutá consultando fuentes y reflexionando con Grok...</span>
+              <span>Javrutá consultando fuentes...</span>
             </div>
           </div>
         )}
@@ -595,7 +595,8 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
         <div ref={messagesEndRef} />
       </div>
 
-      {/* 4. Sugerencias Rápidas Contextuales (deslizables en móvil) */}
+      {/* 4. Sugerencias Rápidas Contextuales (solo al iniciar para despejar la pantalla móvil) */}
+      {messages.length <= 1 && (
       <div className="javruta-suggestions" role="region" aria-label="Sugerencias rápidas">
         <button
           type="button"
@@ -622,6 +623,7 @@ Hazme cualquier pregunta, consulta el significado de los términos en hebreo o u
           🔍 Términos clave
         </button>
       </div>
+      )}
 
       {/* 5. Área de Entrada Fija Inferior con Safe-Area o Paywall Pedagógico */}
       {!currentUser && guestQueryCount >= 3 ? (

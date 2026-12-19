@@ -160,7 +160,11 @@ Reglas pedagógicas:
                   role: "user",
                   parts: [{ text: `${systemPrompt}\n\nPregunta del alumno: "${question}"` }]
                 }
-              ]
+              ],
+              generationConfig: {
+                temperature: 0.35,
+                maxOutputTokens: 1500
+              }
             }),
             signal: AbortSignal.timeout(15000)
           }
@@ -201,7 +205,7 @@ Reglas pedagógicas:
               { role: "user", content: `Pregunta del alumno sobre este fragmento: "${question}"` }
             ],
             temperature: 0.3,
-            max_tokens: 700
+            max_tokens: 1400
           }),
           signal: AbortSignal.timeout(15000)
         });
@@ -240,7 +244,7 @@ Reglas pedagógicas:
               { role: "user", content: `Pregunta del alumno sobre este fragmento: "${question}"` }
             ],
             temperature: 0.3,
-            max_tokens: 700
+            max_tokens: 1400
           }),
           signal: AbortSignal.timeout(15000)
         });
