@@ -360,31 +360,50 @@ export default function ContentAdmin({ userRole = null, onSaveLandingSettings }:
       setMessage({ tone: "error", text: "Seleccioná un archivo PDF primero." });
       return;
     }
-    const MAX_PDF_BYTES = 4 * 1024 * 1024;
+    const MAX_PDF_BYTES = 20 * 1024 * 1024;
     if (ragPdfFile.size > MAX_PDF_BYTES) {
-      setMessage({ tone: "error", text: "El PDF supera el máximo permitido de 4 MB." });
+      setMessage({ tone: "error", text: "El PDF supera el máximo permitido de 20 MB." });
       return;
     }
     setBusy(true);
-    setMessage({ tone: "info", text: `Procesando "${ragPdfFile.name}" e indexando vector 768d…` });
+    setMessage({ tone: "info", text: `Extrayendo texto de "${ragPdfFile.name}" en el navegador…` });
     try {
-      const formData = new FormData();
-      formData.append("file", ragPdfFile);
-      formData.append("source_file", ragDoc.source_file.trim() || ragPdfFile.name);
+      const pdfjs = await import("pdfjs-dist");
+      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      const buffer = await ragPdfFile.arrayBuffer();
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
+      const pages: string[] = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        const page = await doc.getPage(p);
+        const textContent = await page.getTextContent();
+        const pageText = textContent.items
+          .map(item => ("str" in item ? item.str : ""))
+          .join(" ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (pageText) pages.push(pageText);
+      }
+      const extracted = pages.join("\n\n").trim();
+      if (extracted.length < 10) {
+        throw new Error("No se encontró texto seleccionable en el PDF (puede ser un documento escaneado como imagen).");
+      }
 
+      setMessage({ tone: "info", text: `Indexando ${extracted.length} caracteres de "${ragPdfFile.name}" en el Corpus RAG…` });
+      const sourceName = ragDoc.source_file.trim() || ragPdfFile.name;
       const response = await fetch("/api/knowledge", {
         method: "POST",
-        body: formData
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source_file: sourceName, content: extracted })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data?.error ?? "No se pudo procesar e indexar el PDF.");
+      if (!response.ok) throw new Error(data?.error ?? "No se pudo indexar el PDF en el Corpus RAG.");
 
-      setMessage({ tone: "ok", text: `PDF "${ragPdfFile.name}" indexado en el Corpus RAG.` });
+      setMessage({ tone: "ok", text: `PDF "${ragPdfFile.name}" (${doc.numPages} págs.) indexado en el Corpus RAG.` });
       setRagPdfFile(null);
       setSelectedRag(data.item ?? null);
       await reloadRag();
     } catch (error) {
-      setMessage({ tone: "error", text: error instanceof Error ? error.message : "Error al subir PDF al RAG." });
+      setMessage({ tone: "error", text: error instanceof Error ? error.message : "Error al procesar el PDF." });
     } finally {
       setBusy(false);
     }
@@ -884,7 +903,7 @@ export default function ContentAdmin({ userRole = null, onSaveLandingSettings }:
             <>
               <div style={{ background: "#fdfbf7", border: "1px solid var(--line)", padding: "12px", borderRadius: "6px", marginBottom: "12px" }}>
                 <label style={{ display: "block", fontWeight: 600, fontSize: "12px", marginBottom: "6px" }}>
-                  📄 Subir PDF al Corpus RAG (Máx. 4 MB por archivo)
+                  📄 Subir PDF al Corpus RAG (Máx. 20 MB por archivo)
                 </label>
                 <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
                   <input
@@ -911,7 +930,7 @@ export default function ContentAdmin({ userRole = null, onSaveLandingSettings }:
                   </button>
                 </div>
                 <span className="admin-hint" style={{ display: "block", marginTop: "6px" }}>
-                  Límite máximo: <strong>4 MB por PDF</strong> (límite de Vercel Serverless). El texto se extrae automáticamente e indexa en 768d.
+                  Límite máximo: <strong>20 MB por PDF</strong>. El texto se extrae en tu navegador y se indexa automáticamente en 768d.
                 </span>
               </div>
 
