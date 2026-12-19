@@ -1,5 +1,14 @@
 # 🔄 CONTEXTO ACTIVO (v3.0 - Swarm Edition)
 
+## Sprint 19: Puesta en Producción (N75–N79) — 2026-12-19
+
+- **Estado:** Plataforma operativa en Producción (`https://beit-avraham-web-five.vercel.app`, Supabase `jghjdrhyuqxlymvuuisl`).
+- **N75 (Higiene y verificación local):** Eliminados residuales (`route.ts.backup`, `apply.err`); corregido `beit-avraham-web/src/app/api/knowledge/route.ts` (imports y API v2 de `pdf-parse`); 10/10 suites locales PASS, `npm run typecheck` y `npm run build` (23 rutas) PASS.
+- **N76 (Release y despliegue):** Commit limpio `f1da654` pusheado a `origin/main` y desplegado en Vercel Production.
+- **N77 (Migración y provisión de cuentas):** `database/beit_avraham_first_access.sql` aplicada sin errores en Supabase Producción; `scripts/provisionar-primer-acceso.mjs --plan` y `--apply` confirmaron las 3 cuentas Auth (`admin-beit`, `docente-daniel`, `estudiante-demo`) confirmadas y vinculadas a sus UUID de perfil existentes.
+- **N78 / N79 (QA Auth + Sembrado de catálogo):** Login real con `admin` verificado en Producción. Detectado y corregido bug de Next.js App Router en `/api/contenido/seed` (`DEFAULT_LANDING_SETTINGS` importado desde Client Component `LandingPage.tsx`): extraído a `src/data/landing.ts` (`6d19148`, typecheck + build PASS, desplegado). Catálogo compilado sembrado correctamente en Supabase Producción.
+- **Pendientes menores / post-lanzamiento:** Rotar `SCA_SUPABASE_SERVICE_ROLE_KEY` en Supabase y actualizarla en Vercel Production; subir documentos/PDFs reales al Corpus RAG y configurar el enlace real de Google Meet en Portada; conciliar manifiestos `n57`–`n60`, `n73`–`n76` en `SCA_Matrix` cuando el servidor local esté encendido.
+
 ## Verificación SCA del bloque de activación y primer acceso — 2026-12-08
 
 - Alcance revisado (sin modificar código de producto): activación por invitación (`/api/auth/activate`, `/auth/activar`), cambio de contraseña y correo desde el frontend (`/api/auth/account`, `/cuenta`, `/auth/correo`), bandera `must_change_password` en `fsca.user_identities` (`database/beit_avraham_first_access.sql`), `verifiedIdentity` en `src/lib/auth/session.ts` y el bloqueo por `permits()` en `src/lib/content/auth.ts`.

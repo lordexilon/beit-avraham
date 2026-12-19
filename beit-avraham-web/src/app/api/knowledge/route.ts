@@ -1,8 +1,9 @@
-﻿import { PDFParse } from "pdf-parse";
-import { privateSupabaseEndpoint } from "../../../lib/supabaseServer";
+﻿import { privateSupabaseEndpoint } from "../../../lib/supabaseServer";
 import { authorizeContentWrite } from "../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders } from "../../../lib/content/store";
 import { generateEmbedding } from "../../../lib/halajicRetrieval";
+
+export const runtime = "nodejs";
 
 /**
  * ABM del corpus RAG (tabla fsca.knowledge_base).
@@ -94,17 +95,19 @@ export async function POST(request: Request) {
   // 3. Convertir a Buffer
   const buffer = Buffer.from(await pdfFile.arrayBuffer());
   
-  // 4. Extraer texto
+  // 4. Extraer texto (import dinámico para no romper GET en Vercel Serverless)
   let content = "";
-  const parser = new PDFParse({ data: buffer });
+  let parser: { getText: () => Promise<{ text?: string }>; destroy: () => Promise<void> } | null = null;
   try {
+    const { PDFParse } = await import("pdf-parse");
+    parser = new PDFParse({ data: buffer });
     const data = await parser.getText();
     content = data.text ?? "";
   } catch (e: unknown) {
     const detail = e instanceof Error ? e.message : "Error desconocido";
     return Response.json({ error: "Error al parsear el PDF.", detail }, { status: 500 });
   } finally {
-    await parser.destroy().catch(() => {});
+    if (parser) await parser.destroy().catch(() => {});
   }
   
   // 5. Obtener nombre de archivo
