@@ -355,6 +355,31 @@ export default function ContentAdmin({ userRole = null, onSaveLandingSettings }:
     }
   }
 
+  function splitIntoChunks(fullText: string, maxChars = 900, overlap = 150): string[] {
+    const clean = fullText.replace(/\r\n/g, "\n").trim();
+    if (clean.length <= maxChars) return [clean];
+    const chunks: string[] = [];
+    let start = 0;
+    while (start < clean.length) {
+      let end = Math.min(start + maxChars, clean.length);
+      if (end < clean.length) {
+        const lastBreak = Math.max(
+          clean.lastIndexOf("\n\n", end),
+          clean.lastIndexOf(". ", end),
+          clean.lastIndexOf(" ", end)
+        );
+        if (lastBreak > start + Math.floor(maxChars * 0.5)) {
+          end = lastBreak + 1;
+        }
+      }
+      const slice = clean.slice(start, end).trim();
+      if (slice.length >= 10) chunks.push(slice);
+      if (end >= clean.length) break;
+      start = Math.max(end - overlap, start + 1);
+    }
+    return chunks;
+  }
+
   async function uploadRagPdf() {
     if (!ragPdfFile) {
       setMessage({ tone: "error", text: "Seleccioná un archivo PDF primero." });
@@ -381,26 +406,54 @@ export default function ContentAdmin({ userRole = null, onSaveLandingSettings }:
           .join(" ")
           .replace(/\s+/g, " ")
           .trim();
-        if (pageText) pages.push(pageText);
+        if (pageText) pages.push(`[Pág. ${p}] ${pageText}`);
       }
       const extracted = pages.join("\n\n").trim();
       if (extracted.length < 10) {
         throw new Error("No se encontró texto seleccionable en el PDF (puede ser un documento escaneado como imagen).");
       }
 
-      setMessage({ tone: "info", text: `Indexando ${extracted.length} caracteres de "${ragPdfFile.name}" en el Corpus RAG…` });
-      const sourceName = ragDoc.source_file.trim() || ragPdfFile.name;
-      const response = await fetch("/api/knowledge", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source_file: sourceName, content: extracted })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data?.error ?? "No se pudo indexar el PDF en el Corpus RAG.");
+      const chunks = splitIntoChunks(extracted, 900, 150);
+      const baseName = ragDoc.source_file.trim() || ragPdfFile.name;
+      const BATCH_SIZE = 25;
+      const totalBatches = Math.ceil(chunks.length / BATCH_SIZE);
+      let firstCreated: EditableKnowledgeDoc | null = null;
+      let totalInserted = 0;
 
-      setMessage({ tone: "ok", text: `PDF "${ragPdfFile.name}" (${doc.numPages} págs.) indexado en el Corpus RAG.` });
+      for (let b = 0; b < totalBatches; b++) {
+        const batchStart = b * BATCH_SIZE;
+        const batchSlice = chunks.slice(batchStart, batchStart + BATCH_SIZE);
+        setMessage({
+          tone: "info",
+          text: `Indexando "${baseName}" (${chunks.length} fragmentos · lote ${b + 1}/${totalBatches})…`
+        });
+
+        const items = batchSlice.map((chunkText, idx) => ({
+          source_file: chunks.length === 1 ? baseName : `${baseName} · Parte ${batchStart + idx + 1}/${chunks.length}`,
+          content: chunkText
+        }));
+
+        const response = await fetch("/api/knowledge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data?.error ?? `Error al indexar lote ${b + 1}/${totalBatches}.`);
+
+        totalInserted += Number(data?.inserted ?? items.length);
+        if (!firstCreated && data?.item) firstCreated = data.item;
+      }
+
+      setMessage({
+        tone: "ok",
+        text: `PDF "${ragPdfFile.name}" (${doc.numPages} págs.) dividido e indexado en ${totalInserted} fragmentos en el Corpus RAG.`
+      });
       setRagPdfFile(null);
-      setSelectedRag(data.item ?? null);
+      if (firstCreated) {
+        setSelectedRag(firstCreated);
+        setRagDoc(firstCreated);
+      }
       await reloadRag();
     } catch (error) {
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Error al procesar el PDF." });

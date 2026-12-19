@@ -85,9 +85,9 @@ export async function POST(request: Request) {
   if (!target) return Response.json({ error: "Matrix sin configurar." }, { status: 503 });
 
   const MAX_PDF_BYTES = 4 * 1024 * 1024; // 4 MB (límite seguro bajo 4.5 MB de Vercel Serverless)
+  const MAX_BATCH_ITEMS = 50;
   const contentType = request.headers.get("content-type") ?? "";
-  let sourceFile = "";
-  let content = "";
+  let incomingItems: Array<{ source_file: string; content: string }> = [];
 
   if (contentType.includes("multipart/form-data")) {
     const formData = await request.formData().catch(() => null);
@@ -106,12 +106,13 @@ export async function POST(request: Request) {
       return Response.json({ error: "El PDF supera el límite máximo permitido de 4 MB." }, { status: 413 });
     }
 
+    let extracted = "";
     let parser: { getText: () => Promise<{ text?: string }>; destroy: () => Promise<void> } | null = null;
     try {
       const { PDFParse } = await import("pdf-parse");
       parser = new PDFParse({ data: buffer });
       const data = await parser.getText();
-      content = data.text ?? "";
+      extracted = data.text ?? "";
     } catch (e: unknown) {
       const detail = e instanceof Error ? e.message : "Error desconocido";
       return Response.json({ error: "Error al parsear el PDF.", detail }, { status: 500 });
@@ -120,39 +121,54 @@ export async function POST(request: Request) {
     }
 
     const rawName = (formData.get("source_file") as string) || ("name" in pdfFile && typeof pdfFile.name === "string" ? pdfFile.name : "");
-    sourceFile = rawName.trim() || "documento_sin_nombre.pdf";
+    incomingItems = [{ source_file: rawName.trim() || "documento_sin_nombre.pdf", content: extracted }];
   } else {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") return Response.json({ error: "Cuerpo JSON inválido." }, { status: 400 });
-    sourceFile = typeof (body as { source_file?: unknown }).source_file === "string" ? (body as { source_file: string }).source_file : "";
-    content = typeof (body as { content?: unknown }).content === "string" ? (body as { content: string }).content : "";
+    const rawItems = (body as { items?: unknown }).items;
+    if (Array.isArray(rawItems)) {
+      if (rawItems.length === 0) return Response.json({ error: "El lote items está vacío." }, { status: 400 });
+      if (rawItems.length > MAX_BATCH_ITEMS) {
+        return Response.json({ error: `Máximo ${MAX_BATCH_ITEMS} fragmentos por lote.` }, { status: 400 });
+      }
+      incomingItems = rawItems.map(entry => ({
+        source_file: typeof (entry as { source_file?: unknown })?.source_file === "string" ? (entry as { source_file: string }).source_file : "",
+        content: typeof (entry as { content?: unknown })?.content === "string" ? (entry as { content: string }).content : ""
+      }));
+    } else {
+      const sf = typeof (body as { source_file?: unknown }).source_file === "string" ? (body as { source_file: string }).source_file : "";
+      const ct = typeof (body as { content?: unknown }).content === "string" ? (body as { content: string }).content : "";
+      incomingItems = [{ source_file: sf, content: ct }];
+    }
   }
 
-  // Validaciones de texto
-  if (!text(sourceFile)) return Response.json({ error: "El nombre de la fuente (source_file) es obligatorio." }, { status: 400 });
-  if (!text(content) || content.trim().length < 10) {
-    return Response.json({ error: "El contenido extraído o ingresado debe tener al menos 10 caracteres." }, { status: 400 });
+  for (const [idx, item] of incomingItems.entries()) {
+    if (!text(item.source_file)) {
+      return Response.json({ error: `Falta source_file en el elemento ${idx + 1}.` }, { status: 400 });
+    }
+    if (!text(item.content) || item.content.trim().length < 10) {
+      return Response.json({ error: `El contenido del elemento ${idx + 1} debe tener al menos 10 caracteres.` }, { status: 400 });
+    }
   }
 
-  // 7. Generación de vector determinista de 768 dimensiones
-  const embedding = generateEmbedding(content.trim());
-
-  const record = {
+  // Generación de vector determinista de 768 dimensiones por fragmento
+  const records = incomingItems.map(item => ({
     project_name: CONTENT_PROJECT,
-    source_file: sourceFile.trim(),
-    content: content.trim(),
-    embedding
-  };
+    source_file: item.source_file.trim(),
+    content: item.content.trim(),
+    embedding: generateEmbedding(item.content.trim())
+  }));
 
   try {
+    const payload = records.length === 1 ? records[0] : records;
     let response = await fetch(`${target.url}/rest/v1/knowledge_base`, {
       method: "POST",
       headers: {
         ...contentHeaders(target.key, "fsca"),
         Prefer: "return=representation"
       },
-      body: JSON.stringify(record),
-      signal: AbortSignal.timeout(6000)
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000)
     });
     if (response.status === 406 || response.status === 404) {
       response = await fetch(`${target.url}/rest/v1/knowledge_base`, {
@@ -161,25 +177,28 @@ export async function POST(request: Request) {
           ...contentHeaders(target.key),
           Prefer: "return=representation"
         },
-        body: JSON.stringify(record),
-        signal: AbortSignal.timeout(6000)
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(15000)
       });
     }
 
     const data = await response.json();
     if (!response.ok) return Response.json({ error: "No se pudo insertar en knowledge_base.", detail: data }, { status: 502 });
 
-    const inserted = Array.isArray(data) ? data[0] : data;
+    const rows = Array.isArray(data) ? data : [data];
+    const sanitized = rows.map((inserted: Record<string, unknown>) => ({
+      id: inserted.id,
+      project_name: inserted.project_name,
+      source_file: inserted.source_file,
+      content: inserted.content,
+      created_at: inserted.created_at,
+      has_embedding: true,
+      embedding_dim: 768
+    }));
     return Response.json({
-      item: {
-        id: inserted.id,
-        project_name: inserted.project_name,
-        source_file: inserted.source_file,
-        content: inserted.content,
-        created_at: inserted.created_at,
-        has_embedding: true,
-        embedding_dim: 768
-      }
+      item: sanitized[0],
+      items: sanitized,
+      inserted: sanitized.length
     }, { status: 201 });
   } catch {
     return Response.json({ error: "Matrix no respondió al crear el documento RAG." }, { status: 504 });
