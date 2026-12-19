@@ -2,7 +2,7 @@ import { privateSupabaseEndpoint } from "../../../../lib/supabaseServer";
 import { SHIURIM_CATALOG } from "../../../../data/shiurim";
 import { HALAJIC_SOURCES_CATALOG } from "../../../../data/sources";
 import { PODCAST_SERIES } from "../../../../data/podcast";
-import { DEFAULT_LANDING_SETTINGS } from "../../../../components/LandingPage";
+import { DEFAULT_LANDING_SETTINGS } from "../../../../data/landing";
 import { authorizeContentWrite } from "../../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders } from "../../../../lib/content/store";
 import { validatePayload } from "../../../../lib/content/validate";
