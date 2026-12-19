@@ -85,11 +85,7 @@ export async function POST(req: Request) {
       ? retrievedSources.map(s => `[Fuente: ${s.source_file}]\n${s.content}`).join("\n\n")
       : "Fuentes generales de la tradición rabínica y halájica.";
 
-    // 2. Si existe XAI_API_KEY (xAI Grok), generar con Grok enriquecido con fuentes RAG
-    const xaiKey = process.env.XAI_API_KEY;
-    if (xaiKey) {
-      try {
-        const systemPrompt = `Eres la Javrutá de Beit Avraham, un compañero de estudio cálido, riguroso y respetuoso de la tradición judía (Halajá, Torá, Cábala y ética).
+    const systemPrompt = `Eres la Javrutá de Beit Avraham, un compañero de estudio cálido, riguroso y respetuoso de la tradición judía (Halajá, Torá, Cábala y ética).
 Tu objetivo es ayudar al estudiante a profundizar en la clase que está escuchando.
 
 Contexto del Shiur:
@@ -107,94 +103,54 @@ Reglas pedagógicas:
 3. No inventes dictámenes halájicos definitivos; invita a consultar con el rabino para dudas prácticas.
 4. Concluye con una pregunta reflexiva para seguir profundizando.`;
 
-        const grokRes = await fetch("https://api.x.ai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${xaiKey}`
-          },
-          body: JSON.stringify({
-            model: "grok-4.20-0309-non-reasoning",
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: `Pregunta del alumno sobre este fragmento: "${question}"` }
-            ],
-            temperature: 0.3,
-            max_tokens: 700
-          })
-        });
+    const buildSuccessResponse = async (
+      answer: string,
+      modelId: string,
+      sourceLabel: string,
+      metadata: Record<string, unknown>
+    ) => {
+      const promptTokens = Math.ceil(`${systemPrompt}\n\nPregunta: ${question}`.length / 3.8);
+      const completionTokens = Math.ceil(answer.length / 3.8);
+      const usage = await trackAIUsage({
+        shiurId,
+        modelId,
+        promptTokens,
+        completionTokens,
+        metadata: { passageTitle, question, ...metadata }
+      });
 
-        if (grokRes.ok) {
-          const grokData = await grokRes.json();
-          const answer = grokData.choices?.[0]?.message?.content;
-          if (answer) {
-            const promptTokens = Math.ceil(`${systemPrompt}\n\nPregunta: ${question}`.length / 3.8);
-            const completionTokens = Math.ceil(answer.length / 3.8);
-            const usage = await trackAIUsage({
-              shiurId,
-              modelId: "xai-grok",
-              promptTokens,
-              completionTokens,
-              metadata: { passageTitle, question, provider: "xai", model: "grok-4.20-0309-non-reasoning" }
-            });
+      return NextResponse.json({
+        answer,
+        source: sourceLabel,
+        passageRef: passageTitle,
+        temporalWindow: { estimatedTokens, passagesCount },
+        sessionMemory: {
+          tokensUsed: prunedMemory.tokensUsed,
+          budgetRemaining: prunedMemory.budgetRemaining,
+          isPruned: prunedMemory.isPruned
+        },
+        financialCost: {
+          costUSD: usage.costUSD,
+          currency: "USD",
+          model: usage.modelId,
+          totalTokens: usage.totalTokens,
+          tariffEffectiveDate: usage.effectiveDate
+        },
+        citations,
+        retrievedSources: retrievedSources.map(s => ({
+          source: s.source_file,
+          similarity: s.similarity
+        }))
+      });
+    };
 
-            return NextResponse.json({
-              answer,
-              source: "xAI Grok + RAG Vectorial (fsca.knowledge_base)",
-              passageRef: passageTitle,
-              temporalWindow: {
-                estimatedTokens,
-                passagesCount
-              },
-              sessionMemory: {
-                tokensUsed: prunedMemory.tokensUsed,
-                budgetRemaining: prunedMemory.budgetRemaining,
-                isPruned: prunedMemory.isPruned
-              },
-              financialCost: {
-                costUSD: usage.costUSD,
-                currency: "USD",
-                model: usage.modelId,
-                totalTokens: usage.totalTokens,
-                tariffEffectiveDate: usage.effectiveDate
-              },
-              citations,
-              retrievedSources: retrievedSources.map(s => ({
-                source: s.source_file,
-                similarity: s.similarity
-              }))
-            });
-          }
-        }
-      } catch {
-        // Fallback al siguiente proveedor o motor local
-      }
-    }
-
-    // 2. Si existe GEMINI_API_KEY, generar con IA enriquecida con las fuentes del RAG
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (apiKey) {
+    // 2. Motor principal: Google Gemini Flash (misma GEMINI_API_KEY de N81, tier gratuito)
+    const geminiKey = (process.env.GEMINI_API_KEY ?? "").trim();
+    if (geminiKey) {
       try {
-        const systemPrompt = `Eres la Javrutá de Beit Avraham, un compañero de estudio cálido, riguroso y respetuoso de la tradición judía (Halajá, Torá y ética).
-Tu objetivo es ayudar al estudiante a profundizar en la clase que está escuchando.
-
-Contexto del Shiur:
-- Tema: ${topic}
-- Título: ${shiurTitle}
-- Tramo Temporal de la Clase:
-${temporalContextSnippet}${sessionMemorySnippet}
-
-FUENTES RECUPERADAS DESDE LA BASE DE CONOCIMIENTO (RAG):
-${formattedSourcesContext}
-
-Reglas:
-1. Responde en español con tono pedagógico ("estudiemos juntos").
-2. Cita o menciona explícitamente las fuentes recuperadas relevantes para enriquecer la explicación.
-3. No inventes dictámenes halájicos definitivos; invita a consultar con el rabino para dudas prácticas.
-4. Concluye con una pregunta para seguir profundizando.`;
-
+        const geminiModel = (process.env.GEMINI_CHAT_MODEL ?? "gemini-2.5-flash").trim();
         const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -205,7 +161,8 @@ Reglas:
                   parts: [{ text: `${systemPrompt}\n\nPregunta del alumno: "${question}"` }]
                 }
               ]
-            })
+            }),
+            signal: AbortSignal.timeout(15000)
           }
         );
 
@@ -213,42 +170,91 @@ Reglas:
           const geminiData = await geminiRes.json();
           const answer = geminiData.candidates?.[0]?.content?.parts?.[0]?.text;
           if (answer) {
-            const promptTokens = Math.ceil(`${systemPrompt}\n\nPregunta: ${question}`.length / 3.8);
-            const completionTokens = Math.ceil(answer.length / 3.8);
-            const usage = await trackAIUsage({
-              shiurId,
-              modelId: "gemini-2.5-flash",
-              promptTokens,
-              completionTokens,
-              metadata: { passageTitle, question }
-            });
-
-            return NextResponse.json({
+            return await buildSuccessResponse(
               answer,
-              source: "Gemini 2.5 Flash + RAG Vectorial (fsca.knowledge_base)",
-              passageRef: passageTitle,
-              temporalWindow: {
-                estimatedTokens,
-                passagesCount
-              },
-              sessionMemory: {
-                tokensUsed: prunedMemory.tokensUsed,
-                budgetRemaining: prunedMemory.budgetRemaining,
-                isPruned: prunedMemory.isPruned
-              },
-              financialCost: {
-                costUSD: usage.costUSD,
-                currency: "USD",
-                model: usage.modelId,
-                totalTokens: usage.totalTokens,
-                tariffEffectiveDate: usage.effectiveDate
-              },
-              citations,
-              retrievedSources: retrievedSources.map(s => ({
-                source: s.source_file,
-                similarity: s.similarity
-              }))
-            });
+              geminiModel,
+              `Gemini (${geminiModel}) + RAG Híbrido (fsca.knowledge_base)`,
+              { provider: "gemini", model: geminiModel }
+            );
+          }
+        }
+      } catch {
+        // Fallback automático a Groq
+      }
+    }
+
+    // 3. Respaldo gratuito ultra rápido: Groq (LLaMA / open models)
+    const groqKey = (process.env.GROQ_API_KEY ?? "").trim();
+    if (groqKey) {
+      try {
+        const groqModel = (process.env.GROQ_CHAT_MODEL ?? "llama-3.3-70b-versatile").trim();
+        const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${groqKey}`
+          },
+          body: JSON.stringify({
+            model: groqModel,
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: `Pregunta del alumno sobre este fragmento: "${question}"` }
+            ],
+            temperature: 0.3,
+            max_tokens: 700
+          }),
+          signal: AbortSignal.timeout(15000)
+        });
+
+        if (groqRes.ok) {
+          const groqData = await groqRes.json();
+          const answer = groqData.choices?.[0]?.message?.content;
+          if (answer) {
+            return await buildSuccessResponse(
+              answer,
+              groqModel,
+              `Groq (${groqModel}) + RAG Híbrido (fsca.knowledge_base)`,
+              { provider: "groq", model: groqModel }
+            );
+          }
+        }
+      } catch {
+        // Fallback automático a xAI Grok o motor local
+      }
+    }
+
+    // 4. Tercer respaldo opcional: xAI Grok (si aún tiene saldo)
+    const xaiKey = (process.env.XAI_API_KEY ?? "").trim();
+    if (xaiKey) {
+      try {
+        const grokRes = await fetch("https://api.x.ai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${xaiKey}`
+          },
+          body: JSON.stringify({
+            model: "grok-4.20-0309-non-reasoning",
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: `Pregunta del alumno sobre este fragmento: "${question}"` }
+            ],
+            temperature: 0.3,
+            max_tokens: 700
+          }),
+          signal: AbortSignal.timeout(15000)
+        });
+
+        if (grokRes.ok) {
+          const grokData = await grokRes.json();
+          const answer = grokData.choices?.[0]?.message?.content;
+          if (answer) {
+            return await buildSuccessResponse(
+              answer,
+              "xai-grok",
+              "xAI Grok + RAG Híbrido (fsca.knowledge_base)",
+              { provider: "xai", model: "grok-4.20-0309-non-reasoning" }
+            );
           }
         }
       } catch {
