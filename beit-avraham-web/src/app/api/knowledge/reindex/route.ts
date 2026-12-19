@@ -1,7 +1,7 @@
 import { privateSupabaseEndpoint } from "../../../../lib/supabaseServer";
 import { authorizeContentWrite } from "../../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders } from "../../../../lib/content/store";
-import { generateEmbedding } from "../../../../lib/halajicRetrieval";
+import { generateSemanticEmbedding } from "../../../../lib/halajicRetrieval";
 
 const endpoint = privateSupabaseEndpoint;
 
@@ -37,11 +37,18 @@ export async function POST(request: Request) {
 
     const items = Array.isArray(docs) ? docs : [];
     let updatedCount = 0;
+    let providerUsed: "gemini" | "deterministic" = "deterministic";
+    let modelUsed = "deterministic-sha256-768d";
 
     // 2. Recomputar embeddings y actualizar cada documento
     for (const doc of items) {
       if (!doc.content) continue;
-      const embedding = generateEmbedding(doc.content);
+      const { embedding, provider, model } = await generateSemanticEmbedding(doc.content, {
+        taskType: "RETRIEVAL_DOCUMENT",
+        title: doc.source_file
+      });
+      providerUsed = provider;
+      modelUsed = model;
 
       const updateRes = await fetch(
         `${target.url}/rest/v1/knowledge_base?id=eq.${encodeURIComponent(String(doc.id))}&project_name=eq.${encodeURIComponent(CONTENT_PROJECT)}`,
@@ -62,6 +69,8 @@ export async function POST(request: Request) {
       ok: true,
       total: items.length,
       reindexed: updatedCount,
+      provider: providerUsed,
+      model: modelUsed,
       timestamp: new Date().toISOString()
     });
   } catch {

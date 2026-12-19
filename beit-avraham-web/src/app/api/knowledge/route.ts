@@ -1,7 +1,7 @@
 ﻿import { privateSupabaseEndpoint } from "../../../lib/supabaseServer";
 import { authorizeContentWrite } from "../../../lib/content/auth";
 import { CONTENT_PROJECT, contentHeaders } from "../../../lib/content/store";
-import { generateEmbedding } from "../../../lib/halajicRetrieval";
+import { generateSemanticEmbedding } from "../../../lib/halajicRetrieval";
 
 export const runtime = "nodejs";
 
@@ -151,13 +151,25 @@ export async function POST(request: Request) {
     }
   }
 
-  // Generación de vector determinista de 768 dimensiones por fragmento
-  const records = incomingItems.map(item => ({
-    project_name: CONTENT_PROJECT,
-    source_file: item.source_file.trim(),
-    content: item.content.trim(),
-    embedding: generateEmbedding(item.content.trim())
-  }));
+  // Generación de vector semántico de 768 dimensiones (Gemini 768d o fallback determinista)
+  let embeddingProvider: "gemini" | "deterministic" = "deterministic";
+  let embeddingModel = "deterministic-sha256-768d";
+  const records = await Promise.all(
+    incomingItems.map(async item => {
+      const result = await generateSemanticEmbedding(item.content.trim(), {
+        taskType: "RETRIEVAL_DOCUMENT",
+        title: item.source_file.trim()
+      });
+      embeddingProvider = result.provider;
+      embeddingModel = result.model;
+      return {
+        project_name: CONTENT_PROJECT,
+        source_file: item.source_file.trim(),
+        content: item.content.trim(),
+        embedding: result.embedding
+      };
+    })
+  );
 
   try {
     const payload = records.length === 1 ? records[0] : records;
@@ -198,7 +210,9 @@ export async function POST(request: Request) {
     return Response.json({
       item: sanitized[0],
       items: sanitized,
-      inserted: sanitized.length
+      inserted: sanitized.length,
+      embedding_provider: embeddingProvider,
+      embedding_model: embeddingModel
     }, { status: 201 });
   } catch {
     return Response.json({ error: "Matrix no respondió al crear el documento RAG." }, { status: 504 });
@@ -220,7 +234,10 @@ export async function PUT(request: Request) {
     return Response.json({ error: "El contenido debe tener al menos 10 caracteres." }, { status: 400 });
   }
 
-  const embedding = generateEmbedding(content.trim());
+  const { embedding } = await generateSemanticEmbedding(content.trim(), {
+    taskType: "RETRIEVAL_DOCUMENT",
+    title: source_file.trim()
+  });
 
   try {
     let response = await fetch(

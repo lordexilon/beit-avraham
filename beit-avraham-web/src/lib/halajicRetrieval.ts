@@ -26,6 +26,85 @@ export function generateEmbedding(text: string): number[] {
   return result;
 }
 
+export type EmbeddingTaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
+
+export interface SemanticEmbeddingResult {
+  embedding: number[];
+  provider: "gemini" | "deterministic";
+  model: string;
+}
+
+function l2Normalize(values: number[]): number[] {
+  let norm = 0;
+  for (let i = 0; i < values.length; i++) norm += values[i] * values[i];
+  norm = Math.sqrt(norm) || 1;
+  return values.map(v => Number((v / norm).toFixed(6)));
+}
+
+/**
+ * Genera un vector semántico de 768 dimensiones usando Gemini Embeddings
+ * (`gemini-embedding-2-preview`, Matryoshka 768d + L2) con `taskType` por tarea.
+ * Si `GEMINI_API_KEY` no está configurada o la API falla, degrada limpiamente
+ * al vector determinista local de 768d.
+ */
+export async function generateSemanticEmbedding(
+  text: string,
+  options?: { taskType?: EmbeddingTaskType; title?: string }
+): Promise<SemanticEmbeddingResult> {
+  const apiKey = (process.env.GEMINI_API_KEY ?? "").trim();
+  const model = (process.env.GEMINI_EMBEDDING_MODEL ?? "gemini-embedding-2-preview").trim();
+  const taskType = options?.taskType ?? "RETRIEVAL_QUERY";
+
+  if (!apiKey) {
+    return {
+      embedding: generateEmbedding(text),
+      provider: "deterministic",
+      model: "deterministic-sha256-768d"
+    };
+  }
+
+  try {
+    const payload: Record<string, unknown> = {
+      content: { parts: [{ text }] },
+      taskType,
+      outputDimensionality: 768
+    };
+    if (taskType === "RETRIEVAL_DOCUMENT" && options?.title?.trim()) {
+      payload.title = options.title.trim();
+    }
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:embedContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000)
+      }
+    );
+
+    if (res.ok) {
+      const data = await res.json();
+      const values = data?.embedding?.values;
+      if (Array.isArray(values) && values.length === 768) {
+        return {
+          embedding: l2Normalize(values),
+          provider: "gemini",
+          model
+        };
+      }
+    }
+  } catch {
+    // Degradación segura al vector determinista si Gemini no responde
+  }
+
+  return {
+    embedding: generateEmbedding(text),
+    provider: "deterministic",
+    model: "deterministic-sha256-768d"
+  };
+}
+
 export interface MatchedSource {
   id: number;
   source_file: string;
@@ -144,7 +223,9 @@ export async function matchHalajicSourcesHybrid(
   const supabaseKey = target?.key;
 
   if (supabaseUrl && supabaseKey) {
-    const queryEmbedding = generateEmbedding(query);
+    const { embedding: queryEmbedding } = await generateSemanticEmbedding(query, {
+      taskType: "RETRIEVAL_QUERY"
+    });
 
     try {
       let res = await fetch(`${supabaseUrl}/rest/v1/rpc/match_knowledge_hybrid`, {
@@ -228,7 +309,9 @@ export async function matchHalajicSources(
   const supabaseKey = target?.key;
   if (!supabaseUrl || !supabaseKey) return [];
 
-  const queryEmbedding = generateEmbedding(query);
+  const { embedding: queryEmbedding } = await generateSemanticEmbedding(query, {
+    taskType: "RETRIEVAL_QUERY"
+  });
   try {
     let res = await fetch(`${supabaseUrl}/rest/v1/rpc/match_knowledge`, {
       method: "POST",
