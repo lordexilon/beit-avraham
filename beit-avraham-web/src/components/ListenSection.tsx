@@ -408,9 +408,9 @@ export default function ListenSection({ userRole = null, onOpenInFolio, initialE
             {!canGenerate && <p>La generación de podcasts requiere una sesión de docente o administrador.</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", alignItems: "center" }}>
               <select
-                value={selectedShiurForAi}
+                value={selectedShiurForAi || availableShiurim[0]?.id || ""}
                 onChange={e => setSelectedShiurForAi(e.target.value)}
-                disabled={!canGenerate || generatingAi || !selectedShiurForAi}
+                disabled={!canGenerate || generatingAi || availableShiurim.length === 0}
                 style={{
                   flex: "1 1 240px",
                   padding: "0.55rem 0.75rem",
@@ -429,7 +429,7 @@ export default function ListenSection({ userRole = null, onOpenInFolio, initialE
               <button
                 className="primary-button"
                 onClick={handleGenerateAiSummary}
-                disabled={!canGenerate || generatingAi || !selectedShiurForAi}
+                disabled={!canGenerate || generatingAi || !(selectedShiurForAi || availableShiurim[0]?.id)}
                 style={{
                   padding: "0.55rem 1.1rem",
                   fontSize: "0.85rem",

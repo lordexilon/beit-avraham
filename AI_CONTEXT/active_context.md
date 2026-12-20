@@ -1,5 +1,17 @@
 # 🔄 CONTEXTO ACTIVO (v3.0 - Swarm Edition)
 
+## Sprint 20: RAG Híbrido, Chat Minimalista, Tutoriales y Progreso Real (N80–N86) — 2026-12-20
+
+- **Estado:** Todo desplegado y verificado funcionando en Producción (`https://beit-avraham-web-five.vercel.app`, commit `9ff744f`).
+- **N80 (`6716ab0`):** Extracción de PDF en cliente con `pdfjs-dist` (hasta 20 MB, sin error `DOMMatrix` en Vercel), chunking automático (~900 caracteres, overlap 150, `[Pág. N]`) y alta por lotes en `/api/knowledge`.
+- **N81 (`7f34b0e`):** Embeddings semánticos reales con `gemini-embedding-2-preview` (768d Matryoshka + L2, `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY`) y degradación segura al vector determinista.
+- **N82 (`2e87564`):** Cadena gratuita en `/api/javruta`: **Google Gemini Flash** (principal) → **Groq** (respaldo gratuito) → **xAI Grok** (opcional) → motor local RAG.
+- **N83 (`b4a0b49`):** Rediseño minimalista de mensajes móviles en `JavrutaChat.tsx` (bienvenida de 1 línea, fuentes RAG plegables, sugerencias solo al inicio) y `maxOutputTokens: 1500` / `max_tokens: 1400` para evitar respuestas cortadas.
+- **N84 (`0b10200`):** Tutoriales y FAQs en `src/data/tutorial.ts` actualizados con auth real, `/cuenta`, PDF RAG 20 MB y Gemini/Groq.
+- **N85 (`40e547d`):** Exportación de notas y conversaciones a **Word (`.doc`)** y **PDF** (`src/lib/exportDoc.ts`) y activación real de **Mis conversaciones (`#history`)**.
+- **N86 (`9ff744f`):** Activación real de **Mi progreso (`#progress`)** con KPIs y barra de avance por clase.
+- **Pendiente de cierre opcional:** Rotar `SCA_SUPABASE_SERVICE_ROLE_KEY` en Supabase/Vercel y conciliar manifiestos en `SCA_Matrix` cuando el servidor local esté encendido.
+
 ## Sprint 19: Puesta en Producción (N75–N79) — 2026-12-19
 
 - **Estado:** Plataforma operativa en Producción (`https://beit-avraham-web-five.vercel.app`, Supabase `jghjdrhyuqxlymvuuisl`).

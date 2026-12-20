@@ -244,7 +244,7 @@ export default function JavrutaChat({
         sender: "javruta",
         text: `${greeting} He reiniciado nuestro espacio de estudio para esta clase. ¿Qué pasaje o duda de **«${shiur.title}»** deseas que analicemos juntos?`,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        model: "xAI Grok"
+        model: "Javrutá IA"
       }
     ]);
   }
@@ -297,7 +297,7 @@ export default function JavrutaChat({
                 similarity: s.similarity
               }))
             : [],
-          model: data.source?.includes("xAI") ? "xAI Grok" : "Javrutá"
+          model: data.source?.includes("Gemini") ? "Gemini" : data.source?.includes("Groq") ? "Groq" : "Javrutá"
         };
         setMessages(prev => [...prev, javrutaMsg]);
 
@@ -377,7 +377,7 @@ export default function JavrutaChat({
                 borderRadius: "999px",
                 border: "1px solid rgba(197, 160, 89, 0.3)"
               }}>
-                ⚡ xAI Grok
+                ✧ Javrutá IA + RAG
               </span>
             </div>
             <p style={{ margin: "2px 0 0", fontSize: "0.75rem", color: "#64748b" }}>
