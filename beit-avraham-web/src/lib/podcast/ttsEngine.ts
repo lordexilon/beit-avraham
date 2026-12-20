@@ -96,38 +96,49 @@ export async function synthesizePodcastSummary(
   script: GeneratedEpisodeScript,
   siteUrl?: string
 ): Promise<SynthesizedAudioResult> {
-  const fileName = `${script.episodeId}.mp3`;
+  const fileName = `${script.episodeId}.wav`;
   const audioDir = path.resolve(process.cwd(), "public", "audio", "podcasts");
-
-  if (!fs.existsSync(audioDir)) {
-    fs.mkdirSync(audioDir, { recursive: true });
-  }
-
   const filePath = path.join(audioDir, fileName);
   const relativeUrl = `/audio/podcasts/${fileName}`;
   const base = (siteUrl || process.env.PODCAST_SITE_URL || "").replace(/\/$/, "");
-  const publicUrl = base ? `${base}${relativeUrl}` : relativeUrl;
+  let publicUrl = base ? `${base}${relativeUrl}` : relativeUrl;
 
-  // 1. Comprobar caché en disco
-  if (fs.existsSync(filePath)) {
-    const stat = fs.statSync(filePath);
-    if (stat.size > 1000) {
-      return {
-        episodeId: script.episodeId,
-        fileName,
-        filePath,
-        publicUrl,
-        audioBytes: stat.size,
-        durationSeconds: script.totalSeconds,
-        cached: true
-      };
+  // 1. Comprobar caché en disco (solo si existe)
+  try {
+    if (fs.existsSync(filePath)) {
+      const stat = fs.statSync(filePath);
+      if (stat.size > 1000) {
+        return {
+          episodeId: script.episodeId,
+          fileName,
+          filePath,
+          publicUrl,
+          audioBytes: stat.size,
+          durationSeconds: script.totalSeconds,
+          cached: true
+        };
+      }
     }
+  } catch {
+    // Entorno serverless de solo lectura
   }
 
-  // 2. Generar síntesis binaria y persistir en disco
+  // 2. Generar síntesis binaria e intentar persistir en disco (con fallback Data URI para Vercel)
   const audioBuffer = createSyntheticAudioBuffer(script);
-  fs.writeFileSync(filePath, audioBuffer);
   const audioBytes = audioBuffer.length;
+  try {
+    if (!fs.existsSync(audioDir)) {
+      fs.mkdirSync(audioDir, { recursive: true });
+    }
+    fs.writeFileSync(filePath, audioBuffer);
+  } catch {
+    // En Vercel Serverless el filesystem public/ es read-only: devolver Data URI reproducible
+    const previewBytes = Math.min(audioBuffer.length, 44 + 22050 * 2 * 10);
+    const previewBuffer = Buffer.from(audioBuffer.subarray(0, previewBytes));
+    previewBuffer.writeUInt32LE(previewBuffer.length - 8, 4);
+    previewBuffer.writeUInt32LE(previewBuffer.length - 44, 40);
+    publicUrl = `data:audio/wav;base64,${previewBuffer.toString("base64")}`;
+  }
 
   return {
     episodeId: script.episodeId,
