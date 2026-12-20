@@ -32,6 +32,9 @@ export default function ListenSection({ userRole = null, onOpenInFolio, initialE
   const [origen, setOrigen] = useState("");
   const [generatingAi, setGeneratingAi] = useState(false);
   const [selectedShiurForAi, setSelectedShiurForAi] = useState("");
+  const [aiScriptTurns, setAiScriptTurns] = useState<Array<{ speaker: string; text: string }>>([]);
+  const [aiScriptTitle, setAiScriptTitle] = useState("");
+  const [speakingAi, setSpeakingAi] = useState(false);
   const [availableShiurim, setAvailableShiurim] = useState<Array<{ id: string; title: string; topic: string }>>([]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -75,15 +78,47 @@ export default function ListenSection({ userRole = null, onOpenInFolio, initialE
 
   const canGenerate = userRole === "admin" || userRole === "docente";
 
+  function stopAiSpeech() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingAi(false);
+  }
+
+  function speakTurns(turns: Array<{ speaker: string; text: string }>) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || turns.length === 0) return;
+    window.speechSynthesis.cancel();
+    setSpeakingAi(true);
+    const voices = window.speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith("es"));
+
+    turns.forEach((turn, idx) => {
+      const utter = new SpeechSynthesisUtterance(turn.text);
+      utter.lang = "es-ES";
+      const isRabino = turn.speaker.toLowerCase().includes("rab") || turn.speaker.toLowerCase().includes("mor");
+      if (voices.length > 0) {
+        utter.voice = isRabino ? voices[0] : (voices[1] ?? voices[0]);
+      }
+      utter.pitch = isRabino ? 0.92 : 1.08;
+      utter.rate = 0.98;
+      if (idx === turns.length - 1) {
+        utter.onend = () => setSpeakingAi(false);
+        utter.onerror = () => setSpeakingAi(false);
+      }
+      window.speechSynthesis.speak(utter);
+    });
+  }
+
   async function handleGenerateAiSummary() {
     if (!canGenerate) return;
-    if (!selectedShiurForAi) return;
+    const targetId = selectedShiurForAi || availableShiurim[0]?.id;
+    if (!targetId) return;
+    stopAiSpeech();
     setGeneratingAi(true);
     try {
       const res = await fetch("/api/podcast/generate-summary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ shiurId: selectedShiurForAi })
+        body: JSON.stringify({ shiurId: targetId })
       });
       const data = await res.json();
       if (data.ok && data.episode) {
@@ -91,7 +126,14 @@ export default function ListenSection({ userRole = null, onOpenInFolio, initialE
           const filtered = prev.filter(ep => ep.id !== data.episode.id);
           return [...filtered, data.episode];
         });
-        abrirEpisodio(data.episode);
+        const turns = Array.isArray(data.script?.turns) ? data.script.turns : [];
+        if (turns.length > 0) {
+          setAiScriptTitle(data.script?.title || data.episode.title);
+          setAiScriptTurns(turns);
+          speakTurns(turns);
+        } else {
+          abrirEpisodio(data.episode);
+        }
       } else {
         alert("No se pudo generar el episodio resumen: " + (data.error || "error desconocido"));
       }
@@ -438,9 +480,28 @@ export default function ListenSection({ userRole = null, onOpenInFolio, initialE
                   gap: "0.4rem"
                 }}
               >
-                {generatingAi ? "⏳ Sintetizando audio..." : "✨ Generar y Escuchar Resumen"}
+                {generatingAi ? "⏳ Generando guion..." : "✨ Generar y Escuchar Resumen"}
               </button>
+              {aiScriptTurns.length > 0 && (
+                <button
+                  type="button"
+                  className="notes-btn"
+                  onClick={() => (speakingAi ? stopAiSpeech() : speakTurns(aiScriptTurns))}
+                >
+                  {speakingAi ? "⏹ Detener voz" : "🔊 Reproducir voz"}
+                </button>
+              )}
             </div>
+            {aiScriptTurns.length > 0 && (
+              <div style={{ marginTop: "12px", padding: "12px", background: "#fff", border: "1px solid var(--line)", borderRadius: "8px", maxHeight: "220px", overflowY: "auto", fontSize: "0.84rem", lineHeight: 1.55 }}>
+                <strong style={{ display: "block", marginBottom: "8px", color: "var(--ink)" }}>🎙️ {aiScriptTitle}</strong>
+                {aiScriptTurns.map((t, i) => (
+                  <p key={i} style={{ margin: "0 0 8px" }}>
+                    <strong style={{ color: "#855812" }}>{t.speaker}:</strong> {t.text}
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="episode-list">

@@ -73,6 +73,10 @@ export async function POST(request: Request) {
     ok: true,
     episode,
     audio,
+    script: {
+      title: script.title,
+      turns: script.turns
+    },
     scriptTurns: script.turns.length,
     matrixSaved
   });
