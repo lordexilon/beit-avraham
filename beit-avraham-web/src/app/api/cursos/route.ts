@@ -47,6 +47,7 @@ export async function GET() {
             durationLabel: r.payload?.durationLabel || `${(r.payload?.shiurIds ?? []).length} clases`,
             shiurIds: Array.isArray(r.payload?.shiurIds) ? r.payload.shiurIds : [],
             requiresEnrollment: r.payload?.requiresEnrollment !== false,
+            enabled: r.payload?.enabled !== false,
             contactInfo: r.payload?.contactInfo || "admin@beitavraham.org"
           }));
         return Response.json({ items, fallback: false });
@@ -87,6 +88,7 @@ export async function POST(request: Request) {
     durationLabel: text(c.durationLabel) ? c.durationLabel.trim() : `${shiurIds.length} clases`,
     shiurIds,
     requiresEnrollment: c.requiresEnrollment !== false,
+    enabled: c.enabled !== false,
     contactInfo: text(c.contactInfo) ? c.contactInfo.trim() : "admin@beitavraham.org"
   };
 

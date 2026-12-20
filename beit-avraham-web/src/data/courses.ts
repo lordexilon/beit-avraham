@@ -7,6 +7,7 @@ export interface Course {
   durationLabel: string;
   shiurIds: string[];
   requiresEnrollment: boolean;
+  enabled?: boolean;
   contactInfo?: string;
 }
 

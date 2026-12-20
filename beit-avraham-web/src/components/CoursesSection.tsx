@@ -182,6 +182,32 @@ export default function CoursesSection({
     }
   }
 
+  async function toggleCourseEnabled(course: Course) {
+    const nextEnabled = course.enabled === false;
+    setBusyId(`toggle-${course.id}`);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/cursos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...course, enabled: nextEnabled })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "No se pudo cambiar el estado del curso.");
+      setFeedback({
+        tone: "ok",
+        text: nextEnabled
+          ? `Curso "${course.title}" habilitado y visible para estudiantes.`
+          : `Curso "${course.title}" deshabilitado (oculto para estudiantes, visible solo para admin/docente).`
+      });
+      await loadData();
+    } catch (err) {
+      setFeedback({ tone: "error", text: err instanceof Error ? err.message : "Error al actualizar estado del curso." });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const pendingRequests = enrollments.filter(e => e.status === "pendiente");
   const myEnrollmentByCourse = new Map(
     enrollments
@@ -422,7 +448,8 @@ export default function CoursesSection({
 
       {/* Catálogo de Cursos */}
       <div style={{ display: "grid", gap: "16px" }}>
-        {courses.map(course => {
+        {courses.filter(c => isStaff || c.enabled !== false).map(course => {
+          const isDisabled = course.enabled === false;
           const enrollment = myEnrollmentByCourse.get(course.id);
           const hasAccess = isStaff || !course.requiresEnrollment || enrollment?.status === "activo";
           const isPending = !isStaff && enrollment?.status === "pendiente";
@@ -435,8 +462,9 @@ export default function CoursesSection({
             <article
               key={course.id}
               style={{
-                background: "#fff",
-                border: "1px solid var(--line)",
+                background: isDisabled ? "#f8fafc" : "#fff",
+                opacity: isDisabled ? 0.85 : 1,
+                border: isDisabled ? "1px dashed #94a3b8" : "1px solid var(--line)",
                 borderRadius: "12px",
                 padding: "18px 20px"
               }}
@@ -453,14 +481,30 @@ export default function CoursesSection({
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                   {isStaff && (
-                    <button
-                      type="button"
-                      className="notes-btn"
-                      onClick={() => startEditCourse(course)}
-                      title="Editar título, duración, contacto o clases del curso"
-                    >
-                      ✏️ Editar
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className="notes-btn"
+                        disabled={busyId === `toggle-${course.id}`}
+                        onClick={() => toggleCourseEnabled(course)}
+                        title={isDisabled ? "Volver a habilitar curso para estudiantes" : "Ocultar curso a estudiantes"}
+                      >
+                        {isDisabled ? "🟢 Habilitar" : "⛔ Deshabilitar"}
+                      </button>
+                      <button
+                        type="button"
+                        className="notes-btn"
+                        onClick={() => startEditCourse(course)}
+                        title="Editar título, duración, contacto o clases del curso"
+                      >
+                        ✏️ Editar
+                      </button>
+                    </>
+                  )}
+                  {isDisabled && (
+                    <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: "999px", background: "#f1f5f9", border: "1px solid #cbd5e1", color: "#475569", fontSize: "0.76rem", fontWeight: 600 }}>
+                      Oculto para alumnos
+                    </span>
                   )}
                   {hasAccess ? (
                     <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: "999px", background: "#f0fdf4", border: "1px solid #86efac", color: "#15803d", fontSize: "0.78rem", fontWeight: 600 }}>
