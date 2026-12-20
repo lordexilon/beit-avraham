@@ -257,7 +257,7 @@ export const TUTORIAL_FAQS: TutorialFaqItem[] = [
   {
     id: "faq-notes",
     question: "¿Se conservan mis notas si cambio de computadora o celular?",
-    answer: "Actualmente tus notas se autoguardan en el navegador que estés usando, separadas por cada clase. Si vas a estudiar en otro dispositivo, usa el botón de exportar en Markdown (.md) para llevar una copia contigo.",
+    answer: "Actualmente tus notas se autoguardan en el navegador que estés usando, separadas por cada clase. Si vas a estudiar en otro dispositivo, usa los botones «📄 Word» o «🖨️ PDF» para descargar una copia lista para leer o imprimir.",
     roles: ["estudiante", "docente", "admin"]
   },
   {

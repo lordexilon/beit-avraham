@@ -13,6 +13,7 @@ import LoginModal from "./LoginModal";
 import JavrutaChat from "./JavrutaChat";
 import LandingPage, { DEFAULT_LANDING_SETTINGS, type LandingSettings } from "./LandingPage";
 import type { UserProfile } from "../lib/content/store";
+import { downloadWordDocument, printAsPdf, plainTextToHtml } from "../lib/exportDoc";
 
 const sections = [
   { id: "landing", label: "Inicio / Bienvenida", symbol: "✦" },
@@ -394,21 +395,73 @@ export default function StudyWorkspace({
     }
   }
 
-  function exportNotes() {
+  function exportNotesWord() {
     if (!notes.trim()) return;
-    const blob = new Blob([
-      `# Notas de Estudio - Beit Avraham\n` +
-      `Clase: ${currentShiur.title}\n` +
-      `Docente: ${currentShiur.teacher}\n` +
-      `Fecha: ${new Date().toLocaleDateString()}\n\n` +
-      `---\n\n${notes}\n`
-    ], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `notas-${currentShiur.id}.md`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadWordDocument(
+      `notas-${currentShiur.id}`,
+      `Notas de Estudio: ${currentShiur.title}`,
+      `Docente: ${currentShiur.teacher}`,
+      `<p>${plainTextToHtml(notes)}</p>`
+    );
+  }
+
+  function exportNotesPdf() {
+    if (!notes.trim()) return;
+    printAsPdf(
+      `Notas de Estudio: ${currentShiur.title}`,
+      `Docente: ${currentShiur.teacher}`,
+      `<p>${plainTextToHtml(notes)}</p>`
+    );
+  }
+
+  interface SavedConversationSummary {
+    shiurId: string;
+    shiurTitle: string;
+    teacher: string;
+    messages: Array<{ sender: "user" | "javruta"; text: string; timestamp?: string }>;
+    userCount: number;
+    lastText: string;
+  }
+
+  function loadSavedConversations(): SavedConversationSummary[] {
+    if (typeof window === "undefined" || !currentUser) return [];
+    const prefix = `beit_avraham_chat_usr_${currentUser.id}_`;
+    const list: SavedConversationSummary[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(prefix)) continue;
+      const shiurId = key.slice(prefix.length);
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "[]");
+        if (!Array.isArray(parsed) || parsed.length === 0) continue;
+        const userMsgs = parsed.filter((m: { sender?: string }) => m?.sender === "user");
+        if (userMsgs.length === 0) continue;
+        const matched = SHIURIM_CATALOG.find(s => s.id === shiurId);
+        const last = parsed[parsed.length - 1];
+        list.push({
+          shiurId,
+          shiurTitle: matched?.title ?? shiurId,
+          teacher: matched?.teacher ?? "Beit Avraham",
+          messages: parsed,
+          userCount: userMsgs.length,
+          lastText: typeof last?.text === "string" ? last.text.slice(0, 160) : ""
+        });
+      } catch {
+        // Ignorar entradas corruptas
+      }
+    }
+    return list;
+  }
+
+  function buildConversationHtml(conv: SavedConversationSummary): string {
+    return conv.messages
+      .map(m => {
+        const roleLabel = m.sender === "user" ? "Estudiante" : "Javrutá";
+        const cls = m.sender === "user" ? "msg msg-user" : "msg msg-javruta";
+        const time = m.timestamp ? ` · ${m.timestamp}` : "";
+        return `<div class="${cls}"><div class="msg-role">${roleLabel}${time}</div><div>${plainTextToHtml(m.text)}</div></div>`;
+      })
+      .join("");
   }
 
   function navigate(id: Section) {
@@ -1200,11 +1253,20 @@ export default function StudyWorkspace({
                             <button
                               type="button"
                               className="notes-btn"
-                              onClick={exportNotes}
+                              onClick={exportNotesWord}
                               disabled={!notes.trim()}
-                              title="Descargar apuntes en formato Markdown"
+                              title="Descargar apuntes en formato Word (.doc)"
                             >
-                              ⬇ Exportar (.md)
+                              📄 Word
+                            </button>
+                            <button
+                              type="button"
+                              className="notes-btn"
+                              onClick={exportNotesPdf}
+                              disabled={!notes.trim()}
+                              title="Guardar o imprimir apuntes en PDF"
+                            >
+                              🖨️ PDF
                             </button>
                           </div>
                         </div>
@@ -1278,14 +1340,92 @@ export default function StudyWorkspace({
               <>
                 <p className="eyebrow">TU BEIT MIDRASH</p>
                 <h1>{sections.find(item => item.id === section)?.label}</h1>
-                <p>
-                  {section === "history"
-                    ? "Tus conversaciones anteriores con la Javrutá quedarán registradas aquí."
-                    : "Tu recorrido de aprendizaje aparecerá aquí cuando comiences a estudiar clases reales."}
-                </p>
-                <button className="primary-button" onClick={() => navigate("study")}>
-                  Volver al folio de estudio →
-                </button>
+                {section === "history" ? (() => {
+                  const conversations = loadSavedConversations();
+                  if (conversations.length === 0) {
+                    return (
+                      <>
+                        <p>
+                          Todavía no tienes conversaciones guardadas con la Javrutá en este navegador. Cuando hagas preguntas dentro de una clase, aparecerán aquí para retomarlas o descargarlas en Word o PDF.
+                        </p>
+                        <button className="primary-button" onClick={() => navigate("study")}>
+                          Ir al folio de estudio →
+                        </button>
+                      </>
+                    );
+                  }
+                  return (
+                    <div style={{ display: "grid", gap: "14px", marginTop: "18px", textAlign: "left", maxWidth: "760px" }}>
+                      {conversations.map(conv => (
+                        <article
+                          key={conv.shiurId}
+                          style={{
+                            background: "#fff",
+                            border: "1px solid var(--line)",
+                            borderRadius: "10px",
+                            padding: "16px 18px"
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", flexWrap: "wrap" }}>
+                            <h3 style={{ margin: 0, fontSize: "1.05rem", color: "var(--ink)" }}>{conv.shiurTitle}</h3>
+                            <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
+                              {conv.userCount} {conv.userCount === 1 ? "pregunta" : "preguntas"} · {conv.teacher}
+                            </span>
+                          </div>
+                          {conv.lastText && (
+                            <p style={{ margin: "8px 0 12px", fontSize: "0.86rem", color: "var(--muted)", lineHeight: 1.5 }}>
+                              {conv.lastText}{conv.lastText.length >= 160 ? "…" : ""}
+                            </p>
+                          )}
+                          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                            <button
+                              type="button"
+                              className="primary-button"
+                              style={{ marginTop: 0, padding: "7px 14px", fontSize: "0.82rem" }}
+                              onClick={() => openShiurInFolio(conv.shiurId)}
+                            >
+                              Retomar clase →
+                            </button>
+                            <button
+                              type="button"
+                              className="notes-btn"
+                              onClick={() =>
+                                downloadWordDocument(
+                                  `conversacion-${conv.shiurId}`,
+                                  `Conversación Javrutá: ${conv.shiurTitle}`,
+                                  `Estudiante: ${currentUser.name} · ${conv.teacher}`,
+                                  buildConversationHtml(conv)
+                                )
+                              }
+                            >
+                              📄 Word
+                            </button>
+                            <button
+                              type="button"
+                              className="notes-btn"
+                              onClick={() =>
+                                printAsPdf(
+                                  `Conversación Javrutá: ${conv.shiurTitle}`,
+                                  `Estudiante: ${currentUser.name} · ${conv.teacher}`,
+                                  buildConversationHtml(conv)
+                                )
+                              }
+                            >
+                              🖨️ PDF
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  );
+                })() : (
+                  <>
+                    <p>Tu recorrido de aprendizaje aparecerá aquí cuando comiences a estudiar clases reales.</p>
+                    <button className="primary-button" onClick={() => navigate("study")}>
+                      Volver al folio de estudio →
+                    </button>
+                  </>
+                )}
               </>
             ) : (
               <div style={{
