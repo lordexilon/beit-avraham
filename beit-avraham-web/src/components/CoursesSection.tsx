@@ -165,6 +165,23 @@ export default function CoursesSection({
     }
   }
 
+  function startEditCourse(course: Course) {
+    setNewCourse({
+      id: course.id,
+      title: course.title,
+      description: course.description,
+      teacher: course.teacher,
+      level: course.level,
+      durationLabel: course.durationLabel,
+      contactInfo: course.contactInfo || "admin@beitavraham.org",
+      shiurIds: [...course.shiurIds]
+    });
+    setShowCreateForm(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
   const pendingRequests = enrollments.filter(e => e.status === "pendiente");
   const myEnrollmentByCourse = new Map(
     enrollments
@@ -434,7 +451,17 @@ export default function CoursesSection({
                     {course.description}
                   </p>
                 </div>
-                <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  {isStaff && (
+                    <button
+                      type="button"
+                      className="notes-btn"
+                      onClick={() => startEditCourse(course)}
+                      title="Editar título, duración, contacto o clases del curso"
+                    >
+                      ✏️ Editar
+                    </button>
+                  )}
                   {hasAccess ? (
                     <span style={{ display: "inline-block", padding: "4px 10px", borderRadius: "999px", background: "#f0fdf4", border: "1px solid #86efac", color: "#15803d", fontSize: "0.78rem", fontWeight: 600 }}>
                       ✓ Acceso habilitado
