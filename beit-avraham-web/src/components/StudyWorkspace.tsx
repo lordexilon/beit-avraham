@@ -1418,14 +1418,91 @@ export default function StudyWorkspace({
                       ))}
                     </div>
                   );
-                })() : (
-                  <>
-                    <p>Tu recorrido de aprendizaje aparecerá aquí cuando comiences a estudiar clases reales.</p>
-                    <button className="primary-button" onClick={() => navigate("study")}>
-                      Volver al folio de estudio →
-                    </button>
-                  </>
-                )}
+                })() : (() => {
+                  const conversations = loadSavedConversations();
+                  const convMap = new Map(conversations.map(c => [c.shiurId, c.userCount]));
+                  const rows = SHIURIM_CATALOG.map(item => {
+                    let passageIdx = -1;
+                    let hasNotes = false;
+                    if (typeof window !== "undefined") {
+                      const rawPassage = localStorage.getItem(`beit_avraham_passage_${item.id}`);
+                      if (rawPassage !== null) {
+                        const parsed = Number.parseInt(rawPassage, 10);
+                        if (!Number.isNaN(parsed) && parsed >= 0) passageIdx = parsed;
+                      }
+                      hasNotes = Boolean((localStorage.getItem(`beit_avraham_notes_${item.id}`) ?? "").trim());
+                    }
+                    const questionsCount = convMap.get(item.id) ?? 0;
+                    const totalPassages = Math.max(item.passages.length, 1);
+                    const started = passageIdx >= 0 || hasNotes || questionsCount > 0;
+                    const pct = started
+                      ? Math.min(100, Math.round((((passageIdx >= 0 ? passageIdx : 0) + 1) / totalPassages) * 100))
+                      : 0;
+                    return { item, started, pct, hasNotes, questionsCount, passageIdx, totalPassages };
+                  });
+
+                  const startedCount = rows.filter(r => r.started).length;
+                  const notesCount = rows.filter(r => r.hasNotes).length;
+                  const totalQuestions = rows.reduce((acc, r) => acc + r.questionsCount, 0);
+
+                  return (
+                    <div style={{ marginTop: "18px", textAlign: "left", maxWidth: "780px" }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "12px", marginBottom: "20px" }}>
+                        <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: "10px", padding: "14px 16px" }}>
+                          <div style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Clases iniciadas</div>
+                          <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "var(--ink)", marginTop: "4px" }}>{startedCount} / {rows.length}</div>
+                        </div>
+                        <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: "10px", padding: "14px 16px" }}>
+                          <div style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Clases con apuntes</div>
+                          <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "var(--ink)", marginTop: "4px" }}>{notesCount}</div>
+                        </div>
+                        <div style={{ background: "#fff", border: "1px solid var(--line)", borderRadius: "10px", padding: "14px 16px" }}>
+                          <div style={{ fontSize: "0.75rem", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>Consultas Javrutá</div>
+                          <div style={{ fontSize: "1.5rem", fontWeight: 700, color: "var(--ink)", marginTop: "4px" }}>{totalQuestions}</div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: "grid", gap: "12px" }}>
+                        {rows.map(({ item, started, pct, hasNotes, questionsCount, passageIdx, totalPassages }) => (
+                          <article
+                            key={item.id}
+                            style={{
+                              background: "#fff",
+                              border: "1px solid var(--line)",
+                              borderRadius: "10px",
+                              padding: "14px 18px"
+                            }}
+                          >
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", flexWrap: "wrap" }}>
+                              <h3 style={{ margin: 0, fontSize: "1rem", color: "var(--ink)" }}>{item.title}</h3>
+                              <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>
+                                {started ? `Pasaje ${(passageIdx >= 0 ? passageIdx : 0) + 1} de ${totalPassages} (${pct}%)` : "Sin iniciar"}
+                              </span>
+                            </div>
+                            <div style={{ height: "6px", background: "rgba(197, 160, 89, 0.18)", borderRadius: "999px", overflow: "hidden", margin: "10px 0" }}>
+                              <div style={{ width: `${pct}%`, height: "100%", background: "#c5a059", transition: "width 0.3s ease" }} />
+                            </div>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", fontSize: "0.76rem", color: "var(--muted)" }}>
+                                <span>{item.teacher}</span>
+                                {hasNotes && <span>· 📝 Con apuntes</span>}
+                                {questionsCount > 0 && <span>· 💬 {questionsCount} {questionsCount === 1 ? "consulta" : "consultas"}</span>}
+                              </div>
+                              <button
+                                type="button"
+                                className="primary-button"
+                                style={{ marginTop: 0, padding: "6px 14px", fontSize: "0.8rem" }}
+                                onClick={() => openShiurInFolio(item.id)}
+                              >
+                                {started ? "Continuar clase →" : "Comenzar clase →"}
+                              </button>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </>
             ) : (
               <div style={{
